@@ -172,6 +172,7 @@ function applyPlayerPolitics(s,played,plan={},continuing=false){
 function freeAllowed(s,owner,action){const used=s.playerFreeAction;return !used||used.owner===owner&&used.action==='SWAP'&&action==='SWAP';}
 function freeEvent(s,e){if(s.phase!=='player')return null;if(e.type==='stateFree')return {owner:'State',action:e.plan?.action};if(e.type==='middleFree')return {owner:'Middle',action:e.plan?.action};if(e.type==='capitalistFree')return {owner:'Capitalist',action:e.plan?.action};if(e.type==='playerWage')return {owner:'Capitalist',action:'WAGE'};if(['freeAction','workingLoan','workingSwap'].includes(e.type))return {owner:'Working',action:({freeAction:'USE',workingLoan:'LOAN',workingSwap:'SWAP'})[e.type]};return null;}
 function validate(s){
+ if(s?.playMode!==undefined)requireThat(s.playMode==='solo'&&isSolo(s),'ソロ自動進行の参加設定が不正です');
  if(s.automaCheckSummary!==undefined){const x=s.automaCheckSummary;requireThat(x?.version===1&&['Working','Middle','Capitalist'].includes(x.automaClass)&&Number.isInteger(x.round)&&x.round>=1&&x.round<=5&&Number.isInteger(x.turn)&&x.turn>=1&&x.turn<=5&&typeof x.cardNumber==='string'&&Number.isInteger(x.startIndex)&&x.startIndex>=0&&x.startIndex<4&&Array.isArray(x.checks)&&x.checks.length<=4&&x.checks.every(c=>Number.isInteger(c.index)&&c.index>=0&&c.index<4&&typeof c.kind==='string'&&Array.isArray(c.movements)&&typeof c.note==='string'),'自動チェックの記録が不正です');}
  if(s.playerFreeAction)requireThat(['Working','Middle','Capitalist','State'].includes(s.playerFreeAction.owner)&&['USE','PRICE','WAGE','LOAN','SWAP','BONUS','STORAGE'].includes(s.playerFreeAction.action)&&s.records?.participants?.[s.playerFreeAction.owner]==='human','フリーアクションの使用記録が不正です');
  requireThat(!s.pendingPlayerCard||s.playerCards,'継続中のカードには手札管理が必要です');
@@ -233,6 +234,7 @@ function reduce(state,e){if(state.pendingPlayerCard?.kind==='politics')root.Play
   if(three){requireThat(automaticImmigration,'3人戦では移民カード山札が必要です');const middleCards=drawImmigrationCards(s,2),human=e.automaClass==='ThreeWorking'?'Working':e.automaClass==='ThreeCapitalist'?'Capitalist':four?'State':'Middle';s.records=root.MiddleClass.setup(prepared,{...e,humanClass:human},initialCards,middleCards);if(human!=='Middle'){delete s.automaStates[human];const middle={...middleInitial(),aiDeck:validDeck(e.middleDeck)?e.middleDeck.map(String):deckNumbers(),aiDiscard:[]};s.automaStates.Middle=automaSnapshot(middle);s.automaClass=automaIds(s)[0];for(const key of automaKeys)s[key]=copy(s.automaStates[s.automaClass][key]);}s.phase=roundOpeningPhase(s);}
   if(four){root.StatePlayer.setup(s,e);s.phase='start';}
   if(e.managePlayerCards===true){requireThat(root.PlayerCards,'プレイヤーカードモジュールが必要です');s.playerCards=root.PlayerCards.create(s.records,e.playerCardDecks);}
+  if(e.playMode==='solo'){requireThat(e.players===2&&!both&&automaClass==='Working'&&s.playerCards,'ソロ自動進行は資本家プレイヤー対労働者オートマの新規ゲームに対応しています');s.playMode='solo';}
   note=`${s.records.setup.players}人ゲームの初期状態を適用（${three?`${humanClass(s)}プレイヤー＋${automaIds(s).join('・')}オートマ`:both?'労働者オートマ対資本家オートマ':automaClass==='Capitalist'?'資本家':'労働者'}）`;break;
  }
  case 'record':
@@ -394,5 +396,78 @@ function reduce(state,e){if(state.pendingPlayerCard?.kind==='politics')root.Play
  if(root.StatePlayer?.active(s))for(const id of root.StatePlayer.CLASSES){const k=root.StatePlayer.keys[id];s.records.personal.State.values[k]=Math.max(1,Math.min(10,s.records.personal.State.values[k]));}
  s.log.push({at:new Date().toISOString(),turn:s.turn,type:e.type,note,event:copy(e)});storeAutoma(s);validate(s);return s;
 }
-const api={randomCubeDraw,currentCheckSummary,catalog,humanClass,automaIds,middleInitial,freeAllowed,ACTIONS,CHECKS,initial,capitalistInitial,actionIds,checkIds,copy,rows,rank,locate,move,compress,validate,reduce,refillPlan,emergencyRefillPlan,politicalOptions,validatePlayerPolitics,bagCount,automaStance,voters,voteTotals,currentElection,randomDeck,IMMIGRATION_CARD_DATA,validImmigrationDeck,randomImmigrationDeck,drawImmigrationCards,EXPORT_CARD_DATA,BUSINESS_DEAL_DATA,validTradeDecks,randomTradeDecks,drawTradeCards};root.WCA=api;if(typeof module!=='undefined')module.exports=api;
+function isSolo(s){return s.playMode==='solo'&&s.records?.setup?.players===2&&s.automaMode==='Single'&&s.automaClass==='Working'&&!!s.playerCards;}
+function soloDeclaration(s,sides={},random=Math.random){
+ const p=currentElection(s),decisions={};
+ for(const id of voters(s)){
+  decisions[id]=id===p.proposer?'favor':s.records.participants[id]==='automa'?automaStance(s,p,id):sides[id];
+  requireThat(['favor','against'].includes(decisions[id]),`${id}の賛否を選んでください`);
+ }
+ const held=s.election.partialCubes||{},total=Object.values(held).reduce((n,x)=>n+x,0),cubes=s.election.reservedCubes?copy(s.election.reservedCubes):randomCubeDraw(s.records,5-total,undefined,random);
+ if(!s.election.reservedCubes)for(const [id,n] of Object.entries(held))cubes[id]+=n;
+ return {type:'electionDeclare',sides:decisions,cubes};
+}
+function soloResolution(s,spends={},random=Math.random){
+ const autoCoinSuccesses={};
+ for(const [id,plan] of Object.entries(s.election.autoPlans||{})){let successes=0;for(let i=0;i<plan.cards;i++)if(random()<0.5)successes++;autoCoinSuccesses[id]=successes;}
+ return {type:'electionResolve',spends,autoCoinSuccesses};
+}
+function nextSoloEvent(s,random=Math.random){
+ if(!isSolo(s))return null;
+ if(s.phase==='player'||s.phase==='finished'||s.phase==='publicSector')return null;
+ switch(s.phase){
+ case 'start':return {type:'start'};
+ case 'card':return {type:'drawCard'};
+ case 'checks':{const v=catalog(s).evaluate(s,s.card.order[s.index]);requireThat(v.status==='ready',v.warnings?.join('／')||'チェックに必要な盤面情報を確認してください');return {type:'checkAll'};}
+ case 'action':{
+  const [firstId,secondId]=rank(s,'actions'),first=catalog(s).evaluateAction(s,firstId);
+  requireThat(typeof first.feasible==='boolean','最優先行動の判定に必要な盤面情報を確認してください');
+  const second=first.feasible?null:catalog(s).evaluateAction(s,secondId);
+  if(second)requireThat(typeof second.feasible==='boolean','次点行動の判定に必要な盤面情報を確認してください');
+  const chosen=first.feasible?first:second?.feasible?second:null,plan=chosen?.plan||(!chosen?{action:'PRESSURE'}:null);
+  requireThat(plan&&!plan.manual,'オートマの実行計画を確認してください');
+  return {type:'action',first:first.feasible?'yes':'no',second:second?.feasible?'yes':'no',plan:copy(plan),policyReviewed:true,note:chosen?.summary||'上位2行動が実行不可のため政治的圧力'};
+ }
+ case 'end':{const resource=root.WCARecords.nextFreeResource(s.records);if(!resource)return {type:'end'};const upgrade=resource==='education'?root.WCARecords.educationPlan(s.records,s.positions):undefined;requireThat(resource!=='education'||upgrade,'教育対象の労働者情報を確認してください');return {type:'freeAction',resource,...(upgrade?{upgrade}:{})};}
+ case 'production':{
+  const step=s.production.step;
+  if(step==='produce')return {type:'productionProduce'};
+  if(step==='needs')return {type:'productionNeeds',plan:root.WCARecords.foodNeedPlan(s.records,s.positions[6])};
+  if(step==='imf')return {type:'productionImf'};
+  if(step==='taxes')return {type:'productionTaxes'};
+  throw Error('生産フェイズの状態を確認してください');
+ }
+ case 'election':{
+  if(s.election.step==='refill')return {type:'electionRefill'};
+  if(s.election.step==='declare'){
+   if(!s.election.reservedCubes&&!s.election.partialCubes&&bagCount(s)<5)return {type:'electionEmergencyRefill'};
+   if(voters(s).some(id=>s.records.participants[id]==='human'&&id!==currentElection(s).proposer))return null;
+   return soloDeclaration(s,{},random);
+  }
+  if(s.election.step==='influence'){
+   if(voters(s).some(id=>s.records.participants[id]==='human'&&s.records.personal[id].values.influence>0))return null;
+   return soloResolution(s,{},random);
+  }
+  throw Error('投票フェイズの状態を確認してください');
+ }
+ case 'scoring':return {type:'scoringApply'};
+ case 'preparation':case 'roundEnd':return {type:'preparationApply',confirmed:true};
+ case 'gameEnd':return {type:'gameEndApply'};
+ default:throw Error('自動進行の状態を確認してください');
+ }
+}
+function advanceSolo(state,{random=Math.random,limit=256}={}){
+ let s=state;const events=[];
+ if(!isSolo(s))return {state:s,events,issue:null};
+ try{
+  for(let i=0;i<limit;i++){
+   const event=nextSoloEvent(s,random);if(!event)return {state:s,events,issue:null};
+   const next=reduce(s,{...event,automatic:true});
+   requireThat(next.phase!==s.phase||next.index!==s.index||next.log.length>s.log.length,'自動進行が停止しました');
+   s=next;events.push(copy(s.log.at(-1)));
+  }
+  throw Error('自動処理の上限に達しました。状態を確認してください');
+ }catch(error){return {state:s,events,issue:error.message};}
+}
+const api={isSolo,soloDeclaration,soloResolution,nextSoloEvent,advanceSolo,randomCubeDraw,currentCheckSummary,catalog,humanClass,automaIds,middleInitial,freeAllowed,ACTIONS,CHECKS,initial,capitalistInitial,actionIds,checkIds,copy,rows,rank,locate,move,compress,validate,reduce,refillPlan,emergencyRefillPlan,politicalOptions,validatePlayerPolitics,bagCount,automaStance,voters,voteTotals,currentElection,randomDeck,IMMIGRATION_CARD_DATA,validImmigrationDeck,randomImmigrationDeck,drawImmigrationCards,EXPORT_CARD_DATA,BUSINESS_DEAL_DATA,validTradeDecks,randomTradeDecks,drawTradeCards};root.WCA=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

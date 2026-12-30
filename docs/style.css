@@ -282,3 +282,13 @@ label:has([data-vote="middleVotesOutside"],[data-election-cube="Middle"],[data-c
 .vote-grid label,.cube-grid label{border-color:var(--class-color,#40516a)}.vote-grid label>span,.vote-grid label>strong{color:var(--class-color)}
 
 .refill-grid [data-state-election-refill]{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 14px}[data-state-election-info] small{display:block;margin-top:4px}
+
+/* Solo play keeps the player's current decision ahead of automa diagnostics. */
+.solo-progress{border:1px solid #4d9b75;background:#122b2a;border-radius:10px;padding:16px 20px;margin-bottom:18px;overflow-wrap:anywhere}
+.solo-progress-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.solo-progress-heading strong{font-size:1.15rem;color:#e1f5e8}
+.solo-progress p{margin:10px 0;line-height:1.6}.solo-progress details{border-top:1px solid #35564d;padding-top:10px}.solo-progress ol{padding-left:22px}.solo-progress li{padding:7px 0}.solo-progress li span{display:block;color:#bbcfc9;font-size:.875rem;white-space:pre-line}
+.solo-game .layout{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.solo-game .work{order:1}.solo-game .board{order:2}.solo-game #steps{display:none}
+.solo-game:has(#view-turn[hidden]) #soloProgress{display:none}
+#setupSoloOption small{display:block;font-weight:400;margin:8px 0 0 25px}
+@media(max-width:1100px){.solo-game .layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.solo-progress{padding:14px}.solo-progress-heading .eyebrow{font-size:.68rem}}
