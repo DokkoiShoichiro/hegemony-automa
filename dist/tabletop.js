@@ -102,6 +102,7 @@ function inspect(s,trigger,mode='effect',commit,refresh){
  const buildAction=dialog.querySelector('#capBuild')?.closest('details');if(buildAction){buildAction.hidden=true;const button=document.createElement('button');button.id='tableBeginBuild';button.type='button';button.textContent='企業を設立';button.onclick=()=>build(s,uid,commit,refresh);dialog.querySelector('#tableBasic').prepend(button);}
  const political=P.effects[card.id];
  if(availability.ready&&root.TablePolitics?.supports(political)&&(!s.pendingPlayerCard||s.pendingPlayerCard.step==='second')){dialog.querySelector('#cardEffectControls').hidden=true;const button=document.createElement('button');button.type='button';button.id='tableBeginProposal';button.textContent='政策トラックに法案を置く';button.onclick=()=>root.TablePolitics.propose(s,uid,commit,refresh,{effect:political});dialog.querySelector('#tableEffect').append(button);}
+ const exportAction=dialog.querySelector('#capExport')?.closest('details');if(exportAction){exportAction.hidden=true;const button=document.createElement('button');button.id='tableBeginExport';button.type='button';button.textContent='輸出カードへ商品を置く';button.onclick=()=>root.TableExports.begin(s,uid,commit,refresh);dialog.querySelector('#tableBasic').append(button);}
  const policyAction=dialog.querySelector('#capPropose')?.closest('details');if(policyAction){policyAction.hidden=true;const button=document.createElement('button');button.id='tableBeginPolicy';button.type='button';button.textContent='法案を提議';button.onclick=()=>root.TablePolitics.propose(s,uid,commit,refresh);dialog.querySelector('#tableBasic').prepend(button);}
  const submit=dialog.querySelector('#playCardEffect');if(submit)submit.textContent=s.pendingPlayerCard?'続ける':'このカードを場に出す';
  const choose=value=>{for(const button of dialog.querySelectorAll('[data-card-mode]'))button.setAttribute('aria-pressed',String(button.dataset.cardMode===value));dialog.querySelector('#tableEffect').hidden=value!=='effect';dialog.querySelector('#tableBasic').hidden=value!=='basic';};
@@ -111,7 +112,7 @@ function inspect(s,trigger,mode='effect',commit,refresh){
 }
 function render(s,commit,refresh){
  placement=null;
- root.TablePolitics?.reset();
+ root.TablePolitics?.reset();root.TableExports?.reset();
  document.getElementById('soloTabletop')?.remove();document.body.classList.toggle('tabletop-game',root.WCA.isSolo(s));if(!root.WCA.isSolo(s))return;
  const flow=document.getElementById('flow'),P=root.PlayerCards,records=s.records,companies=root.HegemonyCompanyDefinitions(records),cardEvent=[...s.log].reverse().find(l=>P.mainEvents.has(l.type)&&l.event.cardUid),played=cardEvent?P.card('Capitalist',cardEvent.event.cardUid):null;
  const table=document.createElement('section');table.id='soloTabletop';table.setAttribute('aria-label','ヘゲモニーの盤面');
@@ -134,6 +135,7 @@ function render(s,commit,refresh){
  }
  hand.addEventListener('change',event=>{if(event.target.matches('[name=playerCard]'))inspect(s,event.target,'effect',commit,refresh);});
  const zone=table.querySelector('#tablePlayZone');zone.ondragover=event=>{event.preventDefault();event.dataTransfer.dropEffect='move';};zone.ondrop=event=>{event.preventDefault();const uid=event.dataTransfer.getData('text/plain'),input=[...hand.querySelectorAll('[name=playerCard]')].find(el=>el.value===uid);if(!input||input.disabled)return;input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}));};
+ root.TableExports?.render(s,table);
  const handled=root.TablePolitics?.render(s,table,commit,refresh);if(s.pendingPlayerCard&&!handled)inspect(s,hand,'effect',commit,refresh);
 }
 root.Tabletop={render,close,cardFace:face};
