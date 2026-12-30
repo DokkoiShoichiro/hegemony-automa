@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let lifted=[],opener=null;
+let lifted=[],opener=null,placement=null;
 function close(){
  const dialog=document.getElementById('tableCardDialog');if(!dialog)return;
  for(const [node,marker] of lifted){if(marker.isConnected)marker.replaceWith(node);}lifted=[];
@@ -19,20 +19,59 @@ function art(id){
  return `<svg class="table-card-art" viewBox="0 0 160 105" aria-hidden="true"><circle cx="120" cy="27" r="18" fill="currentColor" opacity=".16"/><path d="M8 88H152M18 85V47L45 33V85M52 85V24H82V85M92 85V53L116 38V85M122 85V62H145V85" fill="none" stroke="currentColor" stroke-width="2"/><path d="M60 34H74M60 46H74M60 58H74M60 70H74M26 56H37M26 68H37M101 63H110M130 72H138" stroke="currentColor" opacity=".55" stroke-width="3"/>${variant===1?'<path d="m20 26 28-13 30 5 28-12" stroke="currentColor" stroke-width="2" fill="none"/>':variant===2?'<circle cx="25" cy="20" r="7" fill="currentColor" opacity=".3"/>':''}</svg>`;
 }
 function face(card,uid){return `<span class="table-card-top"><span>資本家</span><small>${esc(String(uid).split('#')[1]||'')}</small></span><strong class="table-card-name">${esc(card.name)}</strong>${art(card.id)}<span class="table-card-rule">${esc(card.effect)}</span><span class="table-card-bottom">HEGEMONY <i>◆</i></span>`;}
-function inspect(s,trigger,mode='effect'){
+function build(s,uid,commit,refresh,companyId){
+ close();
+ const table=document.getElementById('soloTabletop'),defs=root.HegemonyCompanyDefinitions(s.records),market=defs.filter(d=>d.class==='Capitalist'&&s.records.companies[d.id]?.status==='market');
+ if(!market.length)return;
+ const draft={uid,companyId:companyId||null,slots:[],skill:null,wage:null,event:null,cancel:refresh};placement=draft;
+ table.classList.add('placing-company');document.getElementById('tableFree')?.setAttribute('disabled','');document.getElementById('soloOpenBoard')?.setAttribute('disabled','');
+ document.querySelectorAll('#playerHand input').forEach(el=>el.disabled=true);
+ const zone=document.getElementById('tablePlayZone');zone.innerHTML=`<div class="table-build-card playing-card">${face(root.PlayerCards.card('Capitalist',uid),uid)}</div><div id="tableBuildDraft"></div>`;
+ const skillNames={Gray:'未熟練',Green:'農業',Blue:'ぜいたく品',White:'医療',Orange:'教育',Purple:'メディア'};
+ const remaining=skill=>s.records.common.unemployed.Working[skill]-draft.slots.filter(x=>x===skill).length;
+ const fits=(req,skill)=>root.WCARecords.workerFits(req,'Working',skill,'Capitalist');
+ const chooseCompany=id=>{draft.companyId=id;draft.slots=[];draft.skill=null;draft.wage=null;draw();};
+ function draw(){
+  const d=market.find(d=>d.id===draft.companyId),box=document.getElementById('tableBuildDraft');draft.event=null;
+  for(const button of table.querySelectorAll('[data-table-market]')){button.disabled=false;button.setAttribute('aria-pressed',String(button.dataset.tableMarket===draft.companyId));button.onclick=()=>chooseCompany(button.dataset.tableMarket);}
+  const pool=document.getElementById('tableWorkerPool');pool.innerHTML=Object.keys(skillNames).map(skill=>`<button type="button" data-table-worker="${skill}" aria-label="${skillNames[skill]} ${remaining(skill)}人" aria-pressed="${draft.skill===skill}" ${remaining(skill)>0?'':'disabled'} draggable="${remaining(skill)>0}">${root.WCARecords.workerIcon('Working',skill)}<b>${remaining(skill)}</b></button>`).join('');
+  for(const button of pool.querySelectorAll('[data-table-worker]')){button.onclick=()=>{draft.skill=button.dataset.tableWorker;draw();};button.ondragstart=event=>{event.dataTransfer.setData('application/x-hegemony-worker',button.dataset.tableWorker);event.dataTransfer.effectAllowed='move';};}
+  if(!d){box.innerHTML='<p class="table-build-prompt">企業市場から1枚選ぶ</p><button type="button" id="tableBuildCancel" class="quiet">手札に戻す</button>';document.getElementById('tableBuildCancel').onclick=refresh;return;}
+  const wages=Object.keys(d.wages||{}).filter(level=>Number(level.slice(1))>=({A:3,B:2,C:1})[s.positions[2]]);draft.wage=draft.wage||wages[0]||'unknown';
+  box.innerHTML=`<div class="table-draft-company"><strong>${esc(root.WCARecords.companyName(d))}</strong><div class="table-draft-slots">${d.workers.map((req,index)=>{const skill=draft.slots[index],allowed=!!skill||!draft.skill||fits(req,draft.skill);return `<button type="button" data-table-slot="${index}" class="${skill?'planned':''} skill-${esc(req.color||'Gray')}" aria-label="${index+1}枠 ${skill?skillNames[skill]+' 選択済み':req.type==='Skilled'?skillNames[req.color]+'の熟練者':'任意の技能'}" ${allowed?'':'disabled'}>${skill?root.WCARecords.workerIcon('Working',skill):'<span>＋</span>'}<small>${req.type==='Skilled'?skillNames[req.color]:'任意'}</small></button>`;}).join('')||'<span>⚙</span>'}</div>${wages.length?`<div class="table-draft-wages" aria-label="賃金">${wages.map(level=>`<button type="button" data-table-wage="${level}" aria-pressed="${draft.wage===level}">${level} · ${d.wages[level]}${root.GameSymbols.icon('vardis')}</button>`).join('')}</div>`:''}</div><p id="tableBuildStatus" role="status"></p><div class="table-build-actions"><button type="button" id="tableBuildCancel" class="quiet">戻す</button><button type="button" id="tableBuildCommit">設立 · ${d.cost}${root.GameSymbols.icon('vardis')}</button></div>`;
+  const place=(index,skill)=>{if(!skill||remaining(skill)<=0||!fits(d.workers[index],skill))return;draft.slots[index]=skill;draw();};
+  for(const button of box.querySelectorAll('[data-table-slot]')){const index=Number(button.dataset.tableSlot);button.onclick=()=>{if(draft.slots[index]){draft.slots[index]=null;draw();}else place(index,draft.skill);};button.ondragover=event=>event.preventDefault();button.ondrop=event=>{event.preventDefault();place(index,event.dataTransfer.getData('application/x-hegemony-worker'));};}
+  for(const button of box.querySelectorAll('[data-table-wage]'))button.onclick=()=>{draft.wage=button.dataset.tableWage;draw();};
+  const slots=d.workers.map((req,i)=>draft.slots[i]?{owner:'Working',skill:draft.slots[i],committed:true}:{owner:'empty',skill:req.color||'Gray',committed:false}),filled=slots.filter(slot=>slot.owner!=='empty').length;
+  let error='';
+  if(filled&&filled!==slots.length)error=`配置 ${filled} / ${slots.length}`;
+  else try{
+   const common=root.WCA.copy(s.records.common);for(const slot of slots)if(slot.owner==='Working')common.unemployed.Working[slot.skill]--;
+   const event={type:'playerBuild',id:d.id,cardUid:uid,common,value:{status:'built',wage:draft.wage,operating:slots.length===filled?'yes':'no',machinery:false,strike:false,note:'',slots}};
+   root.WCA.reduce(s,event);draft.event=event;
+  }catch(e){error=e.message;}
+  document.getElementById('tableBuildStatus').textContent=error||(filled?'配置して操業':'配置なしで設立');document.getElementById('tableBuildCommit').disabled=!draft.event;
+  document.getElementById('tableBuildCommit').onclick=()=>{if(placement===draft&&draft.event)commit(draft.event);};document.getElementById('tableBuildCancel').onclick=refresh;
+ }
+ draw();document.getElementById('tableBuildDraft').scrollIntoView({block:'nearest',behavior:'auto'});
+}
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&placement&&!document.querySelector('dialog[open]')){event.preventDefault();placement.cancel();}});
+function inspect(s,trigger,mode='effect',commit,refresh){
  if(document.getElementById('tableCardDialog'))return;
  const P=root.PlayerCards,uid=P.activeOwner(s)&&root.PlayerCardsUi.selection(s);if(!uid)return;
  const card=P.card('Capitalist',uid),dialog=document.createElement('dialog');dialog.id='tableCardDialog';dialog.setAttribute('aria-label',card.name);opener=trigger;
  dialog.innerHTML=`<button type="button" class="table-card-close" aria-label="手札に戻す">×</button><div class="table-inspect-face playing-card">${face(card,uid)}</div><div class="table-inspect-action"><div class="table-card-modes"><button type="button" data-card-mode="effect">カード効果</button><button type="button" data-card-mode="basic">基本行動</button></div><div id="tableEffect"></div><div id="tableBasic" hidden></div></div>`;
  document.body.append(dialog);
  move(document.getElementById('playerCardSummary'),dialog.querySelector('#tableEffect'));move(document.getElementById('cardEffectControls'),dialog.querySelector('#tableEffect'));move(document.querySelector('#flow .basic-actions'),dialog.querySelector('#tableBasic'));
+ const buildAction=dialog.querySelector('#capBuild')?.closest('details');if(buildAction){buildAction.hidden=true;const button=document.createElement('button');button.id='tableBeginBuild';button.type='button';button.textContent='企業を設立';button.onclick=()=>build(s,uid,commit,refresh);dialog.querySelector('#tableBasic').prepend(button);}
  const submit=dialog.querySelector('#playCardEffect');if(submit)submit.textContent=s.pendingPlayerCard?'続ける':'このカードを場に出す';
  const choose=value=>{for(const button of dialog.querySelectorAll('[data-card-mode]'))button.setAttribute('aria-pressed',String(button.dataset.cardMode===value));dialog.querySelector('#tableEffect').hidden=value!=='effect';dialog.querySelector('#tableBasic').hidden=value!=='basic';};
  for(const button of dialog.querySelectorAll('[data-card-mode]'))button.onclick=()=>choose(button.dataset.cardMode);
  if(s.pendingPlayerCard)dialog.querySelector('[data-card-mode=basic]').disabled=true;
  dialog.querySelector('.table-card-close').onclick=close;dialog.addEventListener('cancel',event=>{event.preventDefault();close();});choose(mode);dialog.showModal();
 }
-function render(s){
+function render(s,commit,refresh){
+ placement=null;
  document.getElementById('soloTabletop')?.remove();document.body.classList.toggle('tabletop-game',root.WCA.isSolo(s));if(!root.WCA.isSolo(s))return;
  const flow=document.getElementById('flow'),P=root.PlayerCards,records=s.records,companies=root.HegemonyCompanyDefinitions(records),cardEvent=[...s.log].reverse().find(l=>P.mainEvents.has(l.type)&&l.event.cardUid),played=cardEvent?P.card('Capitalist',cardEvent.event.cardUid):null;
  const table=document.createElement('section');table.id='soloTabletop';table.setAttribute('aria-label','ヘゲモニーの盤面');
@@ -42,16 +81,20 @@ function render(s){
  const cap=records.personal.Capitalist.values,w=records.personal.Working.values;
  table.innerHTML=`<div class="table-score"><span class="capital-score">資本家 ${root.GameSymbols.icon('vp',cap.vp)}</span><span class="table-round">${s.round} / 5</span><span class="working-score">${root.GameSymbols.icon('vp',w.vp)} 労働者</span></div><div class="table-policies">${policyNames.map((name,i)=>`<div><small>${name}</small><span>${['A','B','C'].map(position=>`<b class="${s.positions[i+1]===position?'policy-token':''}">${position}</b>`).join('')}</span></div>`).join('')}</div><div class="table-public"><span>公共部門</span><div>${owned('State')}</div></div><div class="table-middle"><div class="table-deck" aria-label="山札 ${s.playerCards.classes.Capitalist.deck.length}枚"><span>H</span><small>${s.playerCards.classes.Capitalist.deck.length}</small></div><div id="tablePlayZone" class="table-play-zone" aria-label="カードを出す場所">${played?`<article class="playing-card table-played-card" data-played-card="${esc(cardEvent.event.cardUid)}">${face(played,cardEvent.event.cardUid)}</article>`:'<span class="table-empty-mark" aria-hidden="true">◇</span>'}</div><div class="table-discard" aria-label="捨て札 ${s.playerCards.classes.Capitalist.discard.length}枚"><span>↗</span><small>${s.playerCards.classes.Capitalist.discard.length}</small></div></div><div class="table-enterprises">${owned('Capitalist')}</div>`;
  flow.prepend(table);
+ const market=companies.filter(d=>d.class==='Capitalist'&&records.companies[d.id]?.status==='market');
+ const marketBox=document.createElement('div');marketBox.className='table-market';marketBox.innerHTML=`<span>企業市場</span><div>${market.map(d=>`<button type="button" data-table-market="${esc(d.id)}" ${s.phase==='player'&&!s.playerCards.used&&!s.pendingPlayerCard?'':'disabled'}><strong>${esc(root.WCARecords.companyName(d))}</strong><span>${root.GameSymbols.icon(d.production.resource)} ${d.production.amount}</span><small>${d.cost}${root.GameSymbols.icon('vardis')}</small></button>`).join('')}</div>`;table.append(marketBox);
+ const pool=document.createElement('div');pool.className='table-pool';pool.innerHTML=`<span>失業者</span><div id="tableWorkerPool">${Object.entries(records.common.unemployed.Working).map(([skill,n])=>`<span>${root.WCARecords.workerIcon('Working',skill)}<b>${n}</b></span>`).join('')}</div>`;table.append(pool);
+ for(const button of marketBox.querySelectorAll('[data-table-market]'))button.onclick=()=>{const uid=root.PlayerCardsUi.selection(s);if(uid)build(s,uid,commit,refresh,button.dataset.tableMarket);else{const first=document.querySelector('#playerHand input:not(:disabled)');first?.focus();document.getElementById('playerHand')?.scrollIntoView({block:'nearest'});}};
  const hand=document.getElementById('playerHand');if(!hand)return;
  if(s.phase==='player'){const button=document.createElement('button');button.id='tableFree';button.type='button';button.className='quiet';button.textContent='フリー';button.disabled=!!s.playerFreeAction||!!s.pendingPlayerCard;button.onclick=()=>free(s);document.querySelector('.solo-dock-actions').insertBefore(button,document.getElementById('playerEnd'));}
  for(const label of hand.querySelectorAll('.hand-choice')){
   const input=label.querySelector('input'),uid=input.value,c=P.card('Capitalist',uid),span=label.querySelector(':scope>span');label.classList.add('playing-card');span.innerHTML=face(c,uid);label.setAttribute('aria-label',c.name);label.draggable=!input.disabled;
-  label.addEventListener('click',()=>setTimeout(()=>{if(input.checked&&!input.disabled)inspect(s,input);},0));
+  label.addEventListener('click',()=>setTimeout(()=>{if(input.checked&&!input.disabled)inspect(s,input,'effect',commit,refresh);},0));
   label.addEventListener('dragstart',event=>{event.dataTransfer.setData('text/plain',uid);event.dataTransfer.effectAllowed='move';table.querySelector('#tablePlayZone').classList.add('awaiting-card');});label.addEventListener('dragend',()=>table.querySelector('#tablePlayZone').classList.remove('awaiting-card'));
  }
- hand.addEventListener('change',event=>{if(event.target.matches('[name=playerCard]'))inspect(s,event.target);});
+ hand.addEventListener('change',event=>{if(event.target.matches('[name=playerCard]'))inspect(s,event.target,'effect',commit,refresh);});
  const zone=table.querySelector('#tablePlayZone');zone.ondragover=event=>{event.preventDefault();event.dataTransfer.dropEffect='move';};zone.ondrop=event=>{event.preventDefault();const uid=event.dataTransfer.getData('text/plain'),input=[...hand.querySelectorAll('[name=playerCard]')].find(el=>el.value===uid);if(!input||input.disabled)return;input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}));};
- if(s.pendingPlayerCard)inspect(s,hand);
+ if(s.pendingPlayerCard)inspect(s,hand,'effect',commit,refresh);
 }
 root.Tabletop={render,close};
 })(globalThis);
