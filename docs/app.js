@@ -158,7 +158,7 @@ function applyPlayerFreeLocks(){
 }
 function render(){
  document.title=E.isSolo(state)?'Hegemony Solo':'Hegemony Automa';document.querySelector('footer').textContent=E.isSolo(state)?'HEGEMONY · 非公式ソロプレイ':'非公式プレイ補助 · 労働者・資本家・中産階級 各30枚を内蔵';
- globalThis.Tabletop?.close();
+ globalThis.Tabletop?.close();globalThis.TableStage?.close();
  document.getElementById('soloDock')?.remove();
  const automa=classLabels[state.automaClass]||'労働者';document.querySelector('header h1').textContent=`${automa}オートマの手番`;document.querySelector('header .badge').textContent=state.automaClass==='Capitalist'?'CCA':state.automaClass==='Middle'?'MCA':'WCA';
  if(state.automaMode==='Both'){const phaseTitle={production:'生産フェイズ',election:'投票フェイズ',scoring:'得点計算フェイズ',preparation:'準備フェイズ',gameEnd:'最終得点',finished:'ゲーム終了'}[state.phase];if(phaseTitle)document.querySelector('header h1').textContent=phaseTitle;document.querySelector('header .badge').textContent=E.automaIds(state).map(id=>({Working:'WCA',Middle:'MCA',Capitalist:'CCA'})[id]).join(' × ');}
@@ -180,7 +180,7 @@ function render(){
  globalThis.MiddleClassUi?.decorate(state);applyPlayerFreeLocks();
  renderSoloStatus();
  renderSoloWorkspace();
- globalThis.Tabletop?.render(state,act,render);if(E.isSolo(state))globalThis.TablePlay?.result(state,history.at(-1));
+ globalThis.Tabletop?.render(state,act,render);if(E.isSolo(state))globalThis.TablePlay?.result(state,history.at(-1));globalThis.TableStage?.render(state,history.at(-1));
  document.querySelectorAll('#flow > .source').forEach(p=>{const d=document.createElement('details');d.className='rule-detail';const summary=document.createElement('summary');summary.textContent='出典を確認';p.before(d);d.append(summary,p);});
 }
 function resumeSolo(){
