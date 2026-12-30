@@ -21,6 +21,10 @@ const {chromium}=require(process.argv[2]||'playwright'),assert=require('node:ass
   await page.evaluate(automaClass=>{history=[];state=E.reduce(E.initial(),{type:'setup',players:2,confirmed:true,automaClass,immigrant:'Gray',deck:['7']});PlayerCardsUi.reset();if(state.phase==='player')state=E.reduce(state,{type:'playerEnd'});render();persist();},automaClass);
   assert.equal(await page.evaluate(()=>state.phase),'start');assert(await page.locator('#boardSummary').isVisible(),automaClass+' start');
   await page.locator('#next').click();await page.evaluate(()=>document.getElementById('boardInstructionDialog')?.close());
+  assert.equal(await page.evaluate(()=>state.phase),'action');assert.equal(await page.evaluate(()=>state.automaCheckSummary.checks.length),4);assert(await page.locator('#boardSummary').isVisible(),automaClass+' automatic checks');
+  // The app now resolves determinate checks together. Inspect intermediate
+  // reducer states separately to retain coverage of the shared overview.
+  await page.evaluate(()=>{state=E.reduce(history[0],{type:'start'});render();persist();});
   for(let index=0;index<4;index++){
    assert.equal(await page.evaluate(()=>state.phase),'checks');assert(await page.locator('#boardSummary').isVisible(),automaClass+' check '+index);
    await page.evaluate(()=>{state=E.reduce(state,{type:'check',confirmed:true,note:'Board summary visibility regression',movements:[]});render();persist();});

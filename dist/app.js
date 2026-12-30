@@ -127,7 +127,7 @@ function renderBoardSummary(){
    return `<span class="summary-slot ${empty||unconfirmed?'empty '+info.shape:''} skill-${esc(empty||unconfirmed?info.skill:slot.skill)} ${middle?'middle':''}" data-summary-slot="${i}" aria-label="${esc(label)}" title="${esc(label)}">${empty?'空':unconfirmed?'？':WCARecords.workerIcon(slot.owner,slot.skill)}${slot.committed?'<small class="summary-commit" aria-hidden="true">◆</small>':''}</span>`;
   }).join('')}</div></div>`;
  };
- const companyList=(owner,companies,label)=>companies.length?`<details class="summary-company-list" data-summary-companies="${owner}" ${!summaryMobile.matches||summaryCompanyOpen.get(owner)?'open':''}><summary>${label}${companies.length}社の内訳</summary><ul>${companies.map(([id,c])=>`<li data-summary-company="${esc(id)}"><div class="summary-company-heading"><span>${esc(WCARecords.companyName(defs.get(id)))}</span><span class="summary-company-state ${c.operating==='yes'?'operating':''}">${({yes:'操業',no:'未操業',unknown:'未確認'})[c.operating]}${c.machinery?' · 機械化':''}${c.strike?' · ストライキ':''}</span></div>${companySlots(c,defs.get(id))}</li>`).join('')}</ul><p class="summary-slot-legend">○ 労働者 · □ 中産階級 · 左○右□ 両階級の空き枠 · ◆ 誓約中</p></details>`:`<p class="summary-note">建設済みの${label}なし</p>`;
+ const companyList=(owner,companies,label)=>companies.length?`<details class="summary-company-list" data-summary-companies="${owner}" ${!E.isSolo(state)&&!summaryMobile.matches||summaryCompanyOpen.get(owner)?'open':''}><summary>${label}${companies.length}社の内訳</summary><ul>${companies.map(([id,c])=>`<li data-summary-company="${esc(id)}"><div class="summary-company-heading"><span>${esc(WCARecords.companyName(defs.get(id)))}</span><span class="summary-company-state ${c.operating==='yes'?'operating':''}">${({yes:'操業',no:'未操業',unknown:'未確認'})[c.operating]}${c.machinery?' · 機械化':''}${c.strike?' · ストライキ':''}</span></div>${companySlots(c,defs.get(id))}</li>`).join('')}</ul><p class="summary-slot-legend">○ 労働者 · □ 中産階級 · 左○右□ 両階級の空き枠 · ◆ 誓約中</p></details>`:`<p class="summary-note">建設済みの${label}なし</p>`;
  const cap=r.personal.Capitalist.values,w=r.personal.Working.values,treasury=r.personal.State.values,common=r.common.values;
  const skillCounts=Object.fromEntries(Object.keys(skillLabels).map(key=>[key,Number(r.common.unemployed?.Working?.[key]||0)])),middleSkillCounts=Object.fromEntries(Object.keys(skillLabels).map(key=>[key,Number(r.common.unemployed?.Middle?.[key]||0)]));
  let employed=0,committed=0,middleEmployed=0,middleCommitted=0;for(const c of Object.values(r.companies))if(c.status==='built')for(const slot of c.slots)if(slot.owner==='Working'){skillCounts[slot.skill]++;employed++;if(slot.committed)committed++;}else if(slot.owner==='Middle'){middleSkillCounts[slot.skill]++;middleEmployed++;if(slot.committed)middleCommitted++;}
@@ -143,10 +143,13 @@ function renderBoardSummary(){
  <article class="summary-state" data-summary-class="State">${heading('State','国家')}${stats([...(globalThis.StatePlayer?.active(state)?[metric('vp','VP',treasury.vp)]:[]),metric('cash','国庫',treasury.cash,'V')])}<p class="summary-company-counts"><span>操業 <b data-summary-value="operating">${publicCompanies.filter(([,c])=>c.operating==='yes').length}</b></span></p>${companyList('State',publicCompanies,'公共企業')}<p class="summary-resource-label">供給用サービス</p><div class="summary-resources" aria-label="公共資源">${chip('health','医療',common.health,'health')}${chip('education','教育',common.education,'education')}${chip('influence','影響力',common.influence)}${globalThis.StatePlayer?.active(state)?['food','luxury'].filter(key=>StatePlayer.capacity(state,key)>6||treasury[key]>0).map(key=>chip(key,S.names[key],treasury[key],key)).join(''):''}</div>${footer([...(globalThis.StatePlayer?.active(state)?[['影響力','influence',treasury.influence]]:[]),['貸付金','loans',treasury.loans]])}${globalThis.StatePlayer?.active(state)?StatePlayerUi.agendaMarkup(state):''}</article>
  </div>`;
  panel.querySelectorAll('[data-summary-companies]').forEach(el=>{
-  el.querySelector('summary').onclick=e=>{if(!summaryMobile.matches)e.preventDefault();};
-  el.ontoggle=()=>{if(!el.isConnected)return;if(summaryMobile.matches)summaryCompanyOpen.set(el.dataset.summaryCompanies,el.open);else if(!el.open)el.open=true;};
+  el.querySelector('summary').onclick=e=>{if(!summaryMobile.matches&&!E.isSolo(state))e.preventDefault();};
+  el.ontoggle=()=>{if(!el.isConnected)return;if(summaryMobile.matches||E.isSolo(state))summaryCompanyOpen.set(el.dataset.summaryCompanies,el.open);else if(!el.open)el.open=true;};
  });
-
+ if(E.isSolo(state)){
+  const labels=['財政','労働市場','税制','医療','教育','貿易','移民'];
+  panel.insertAdjacentHTML('afterbegin',`<section class="solo-policies" aria-label="現在の政策"><h2>政策</h2><div>${labels.map((label,i)=>{const id=String(i+1),proposal=state.proposals?.[id];return `<article><span>${id} ${label}</span><strong data-solo-policy="${id}">${esc(state.positions[id])}</strong>${proposal?`<small>提議 ${esc(proposal.target)}</small>`:''}</article>`;}).join('')}</div></section>`);
+ }
 }
 function applyPlayerFreeLocks(){
  if(state.phase!=='player')return;const owner=E.humanClass(state);
@@ -154,6 +157,7 @@ function applyPlayerFreeLocks(){
  document.querySelectorAll('.free-action-status').forEach(el=>el.textContent=!state.playerFreeAction?(owner==='State'?'フリーアクションは1手番に1回です。':'フリーアクションは1手番に1回。労働者の入れ替えを選ぶと、入れ替えだけを繰り返せます。'):state.playerFreeAction.action==='SWAP'?'この手番は労働者の入れ替えのみ、繰り返し実行できます。':'この手番のフリーアクションは使用済みです。');
 }
 function render(){
+ document.getElementById('soloDock')?.remove();
  const automa=classLabels[state.automaClass]||'労働者';document.querySelector('header h1').textContent=`${automa}オートマの手番`;document.querySelector('header .badge').textContent=state.automaClass==='Capitalist'?'CCA':state.automaClass==='Middle'?'MCA':'WCA';
  if(state.automaMode==='Both'){const phaseTitle={production:'生産フェイズ',election:'投票フェイズ',scoring:'得点計算フェイズ',preparation:'準備フェイズ',gameEnd:'最終得点',finished:'ゲーム終了'}[state.phase];if(phaseTitle)document.querySelector('header h1').textContent=phaseTitle;document.querySelector('header .badge').textContent=E.automaIds(state).map(id=>({Working:'WCA',Middle:'MCA',Capitalist:'CCA'})[id]).join(' × ');}
  if(state.playerCards&&state.phase==='player'){document.querySelector('header h1').textContent=`${classLabels[E.humanClass(state)]}プレイヤーの手番`;document.querySelector('header .badge').textContent='PLAYER';}
@@ -173,6 +177,7 @@ function render(){
  PlayerCardsUi.render(state,$('flow'),act);
  globalThis.MiddleClassUi?.decorate(state);applyPlayerFreeLocks();
  renderSoloStatus();
+ renderSoloWorkspace();
  document.querySelectorAll('#flow > .source').forEach(p=>{const d=document.createElement('details');d.className='rule-detail';const summary=document.createElement('summary');summary.textContent='出典を確認';p.before(d);d.append(summary,p);});
 }
 function resumeSolo(){
@@ -192,9 +197,47 @@ function renderSoloStatus(){
  panel.innerHTML=`<div class="solo-progress-heading"><span class="eyebrow">SOLO GAME · 資本家 vs 労働者オートマ</span><strong role="status">${title}</strong></div><p>${esc(hint)}</p>${soloIssue?'<button id="soloResume" class="quiet">自動進行を再開</button>':''}${recent.length?`<details id="soloRecent"><summary>直近の自動進行 · ${recent.length}件</summary><ol>${recent.map(l=>`<li><strong>${esc(labels[l.type]||l.type)}</strong><span>${esc(l.note)}</span></li>`).join('')}</ol><p class="muted">抽選や判定の詳細は操作履歴から確認できます。</p></details>`:''}`;
  const voteResult=state.election?.results?.at(-1)||state.lastElection;
  if(voteResult)panel.insertAdjacentHTML('beforeend',electionResultHtml(voteResult));
- $('boardSummary').before(panel);if($('soloResume'))$('soloResume').onclick=resumeSolo;
+ ($('soloWorkspace')||$('boardSummary')).before(panel);if($('soloResume'))$('soloResume').onclick=resumeSolo;
  if(voting&&$('electionDeclare'))$('electionDeclare').textContent='賛否を決めて投票駒を公開';
  if(state.phase==='finished'||voting){document.querySelector('header h1').textContent=state.phase==='finished'?'ゲーム終了':'投票';document.querySelector('header .badge').textContent='SOLO';}
+}
+function closeSoloBoard(){
+ const dialog=$('soloBoardDialog');if(!dialog)return;
+ if(dialog.contains($('boardSummary')))($('soloWorkspace')||$('view-turn').parentElement).prepend($('boardSummary'));
+ dialog.close();dialog.remove();
+}
+function openSoloBoard(){
+ if($('soloBoardDialog')||!E.isSolo(state))return;
+ const dialog=document.createElement('dialog');dialog.id='soloBoardDialog';dialog.setAttribute('aria-labelledby','soloBoardTitle');
+ dialog.innerHTML='<div class="solo-board-heading"><h2 id="soloBoardTitle">盤面と政策</h2><button type="button" id="soloBoardClose" class="quiet" autofocus>閉じる</button></div>';
+ document.body.append(dialog);dialog.append($('boardSummary'));$('soloBoardClose').onclick=closeSoloBoard;
+ dialog.addEventListener('cancel',event=>{event.preventDefault();closeSoloBoard();});dialog.showModal();
+}
+function renderSoloWorkspace(){
+ const solo=E.isSolo(state),workspace=$('soloWorkspace'),diagnostics=$('soloAutomaDetails');
+ closeSoloBoard();
+ if(!solo){
+  if(workspace){workspace.before($('boardSummary'),$('view-turn'));workspace.remove();}
+  if(diagnostics){diagnostics.before(diagnostics.querySelector('.board'));diagnostics.remove();}
+  return;
+ }
+ if(!workspace){const area=document.createElement('div');area.id='soloWorkspace';$('boardSummary').before(area);area.append($('boardSummary'),$('view-turn'));}
+ if(!diagnostics){const board=$('view-turn').querySelector('.board'),details=document.createElement('details');details.id='soloAutomaDetails';details.className='solo-automa-details';details.innerHTML='<summary>オートマの優先順位・判定の詳細</summary>';board.before(details);details.append(board);}
+ const flow=$('flow');
+ const jump=target=>{const el=typeof target==='string'?document.querySelector(target):target;if(!el)return;if(el.tagName==='DETAILS')el.open=true;if(el.id==='playerHand')el.querySelector('details').open=true;el.tabIndex=-1;el.scrollIntoView({block:'start',behavior:'auto'});el.focus({preventScroll:true});};
+ if(state.phase==='player'){
+  const nav=document.createElement('nav');nav.className='solo-action-links';nav.setAttribute('aria-label','手番内の操作');
+  for(const [label,selector] of [['手札と効果','#playerHand'],['基本アクション','#flow .basic-actions'],['フリーアクション','#flow .free-actions']]){
+   const button=document.createElement('button');button.type='button';button.className='quiet';button.textContent=label;button.onclick=()=>jump(selector);nav.append(button);
+  }
+  flow.querySelector('h2')?.after(nav);
+ }
+ const cap=state.records.personal.Capitalist.values,dock=document.createElement('section');dock.id='soloDock';dock.setAttribute('aria-label','手元の資源と手番の操作');
+ const metric=(label,key)=>`<span class="solo-pocket" aria-label="${esc(label+' '+cap[key])}"><small>${S.names[key]?S.icon(key):esc(label)}</small><strong data-solo-pocket="${key}">${esc(cap[key])}</strong></span>`;
+ dock.innerHTML=`<div class="solo-pocket-resources" aria-label="資本家の収入・資本・通常倉庫">${[['収入','revenue'],['資本','capital'],['影響力','influence'],['食料','food'],['ぜいたく品','luxury'],['医療','health'],['教育','education']].map(([label,key])=>metric(label,key)).join('')}</div><div class="solo-dock-actions"><button type="button" id="soloOpenBoard" class="quiet">盤面・政策を見る</button></div>`;
+ const actions=dock.querySelector('.solo-dock-actions'),end=$('playerEnd');
+ if(end){end.classList.remove('quiet');actions.append(end);}else{const button=document.createElement('button');button.type='button';button.textContent=state.phase==='finished'?'最終得点を見る':'選択へ戻る';button.onclick=()=>jump(flow);actions.append(button);}
+ document.body.append(dock);$('soloOpenBoard').onclick=openSoloBoard;
 }
 function checkSummaryHtml(s=state){
  const summary=E.currentCheckSummary(s);if(!summary?.checks.length)return '';
