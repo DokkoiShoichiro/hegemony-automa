@@ -1,0 +1,13 @@
+const {chromium}=require(process.argv[2]||'playwright'),assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});try{
+ const page=await browser.newPage({viewport:{width:1280,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(process.env.APP_URL||'http://127.0.0.1:4173');await page.locator('#setupWelcomeForm button[type=submit]').click();
+ const saved=()=>page.evaluate(()=>JSON.stringify(JSON.parse(localStorage.getItem('wca-assistant-v4')).state)),initial=await saved();
+ const colors=await page.evaluate(()=>({policies:[...document.querySelectorAll('.policy-token')].map(el=>getComputedStyle(el).backgroundColor),classes:['capitalist','working','middle','state'].map(id=>getComputedStyle(document.body).getPropertyValue('--class-'+id).trim()),headers:[...document.querySelectorAll('.table-company-title')].map(el=>({fg:getComputedStyle(el).color,bg:getComputedStyle(el).backgroundColor})),board:getComputedStyle(document.querySelector('#soloTabletop')).backgroundImage}));
+ assert.equal(new Set(colors.policies).size,7);assert.equal(new Set(colors.classes).size,4);assert.match(colors.board,/#|rgb/);
+ function contrast(a,b){const lum=s=>{const x=s.match(/[\d.]+/g).slice(0,3).map(v=>{v=Number(v)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});return x[0]*.2126+x[1]*.7152+x[2]*.0722;};const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+ for(const c of colors.headers)assert(contrast(c.fg,c.bg)>=4.5,JSON.stringify(c));
+ assert.equal(await page.locator('.table-public [data-owner=State]').count(),3);assert.equal(await page.locator('.table-enterprises [data-owner=Capitalist]').count(),4);
+ for(const w of [320,390,768,1280]){await page.setViewportSize({width:w,height:1000});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);}
+ await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:'/workspace/scratch/hegemony-board-colors.png',fullPage:true});await page.locator('.hand-choice').first().click();assert.equal(await page.locator('#tableCardDialog[open]').count(),1);await page.screenshot({path:'/workspace/scratch/hegemony-card-colors.png'});await page.keyboard.press('Escape');assert.equal(await saved(),initial);
+ assert.deepEqual(errors,[]);console.log('PASS board palette: distinct role/policy colours, company ownership, readable company titles, four widths, card inspection and unchanged game state');
+ }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
