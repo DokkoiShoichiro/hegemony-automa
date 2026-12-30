@@ -10,7 +10,7 @@ const {chromium}=require(process.argv[2]||'playwright'),assert=require('node:ass
  for(const width of [320,390,1280]){await page.setViewportSize({width,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`overflow at ${width}`);}
  await page.setViewportSize({width:390,height:844});
  const same=(a,b,label)=>assert(JSON.stringify(a)===JSON.stringify(b),label);const before=await saved();await page.reload();same(await saved(),before,'initial reload changed save');console.log('initial reload passed');
- await page.locator('[name=playerCard]').first().check();await page.locator('#capPressure').evaluate(el=>el.closest('details').open=true);await page.locator('#capPressure').click();
+ await page.locator('[name=playerCard]').first().check();await page.locator('[data-card-mode=basic]').click();await page.locator('#capPressure').evaluate(el=>el.closest('details').open=true);await page.locator('#capPressure').click();
  const used=await saved();assert.equal(used.state.playerCards.used,true);await safe();
  await page.locator('#playerEnd').click();data=await saved();assert.equal(data.state.turn,2);assert.equal(data.state.log.filter(l=>l.type==='action').length,2);await safe();
  await page.locator('#undo').click();same((await saved()).state,used.state,'grouped undo/reload changed player choice');await page.reload();same((await saved()).state,used.state,'grouped undo/reload changed player choice');await page.locator('#playerEnd').click();console.log('undo and resume passed');
@@ -19,7 +19,7 @@ const {chromium}=require(process.argv[2]||'playwright'),assert=require('node:ass
   const s=(await saved()).state;if(i%10===0)console.log('solo progress',i,s.round,s.turn,s.phase);await safe();if(s.phase==='finished')break;
   if(s.phase==='player'){
    if(s.playerCards.used)await page.locator('#playerEnd').click();
-   else{await page.locator('[name=playerCard]').first().check();await page.locator('#capPressure').evaluate(el=>el.closest('details').open=true);await page.locator('#capPressure').click();}
+   else{await page.locator('[name=playerCard]').first().check();await page.locator('[data-card-mode=basic]').click();await page.locator('#capPressure').evaluate(el=>el.closest('details').open=true);await page.locator('#capPressure').click();}
   }else if(s.phase==='election'){
    if(s.election.step==='declare'){
     assert.equal(await page.locator('[data-election-cube]').first().isVisible(),false);

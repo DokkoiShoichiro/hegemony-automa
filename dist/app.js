@@ -157,6 +157,7 @@ function applyPlayerFreeLocks(){
  document.querySelectorAll('.free-action-status').forEach(el=>el.textContent=!state.playerFreeAction?(owner==='State'?'フリーアクションは1手番に1回です。':'フリーアクションは1手番に1回。労働者の入れ替えを選ぶと、入れ替えだけを繰り返せます。'):state.playerFreeAction.action==='SWAP'?'この手番は労働者の入れ替えのみ、繰り返し実行できます。':'この手番のフリーアクションは使用済みです。');
 }
 function render(){
+ globalThis.Tabletop?.close();
  document.getElementById('soloDock')?.remove();
  const automa=classLabels[state.automaClass]||'労働者';document.querySelector('header h1').textContent=`${automa}オートマの手番`;document.querySelector('header .badge').textContent=state.automaClass==='Capitalist'?'CCA':state.automaClass==='Middle'?'MCA':'WCA';
  if(state.automaMode==='Both'){const phaseTitle={production:'生産フェイズ',election:'投票フェイズ',scoring:'得点計算フェイズ',preparation:'準備フェイズ',gameEnd:'最終得点',finished:'ゲーム終了'}[state.phase];if(phaseTitle)document.querySelector('header h1').textContent=phaseTitle;document.querySelector('header .badge').textContent=E.automaIds(state).map(id=>({Working:'WCA',Middle:'MCA',Capitalist:'CCA'})[id]).join(' × ');}
@@ -178,6 +179,7 @@ function render(){
  globalThis.MiddleClassUi?.decorate(state);applyPlayerFreeLocks();
  renderSoloStatus();
  renderSoloWorkspace();
+ globalThis.Tabletop?.render(state);
  document.querySelectorAll('#flow > .source').forEach(p=>{const d=document.createElement('details');d.className='rule-detail';const summary=document.createElement('summary');summary.textContent='出典を確認';p.before(d);d.append(summary,p);});
 }
 function resumeSolo(){

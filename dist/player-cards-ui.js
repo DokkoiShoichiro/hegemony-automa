@@ -43,7 +43,7 @@ function render(s,flow,commit){
  const details=panel.querySelector('#cardEffectControls'),summary=panel.querySelector('#playerCardSummary');
  const show=()=>{
   if(solo)flow.querySelectorAll('.basic-actions').forEach(el=>el.disabled=!selected||used||!!pending);
-  if(solo&&(selected||pending?.uid)){
+  if(solo&&!root.Tabletop&&(selected||pending?.uid)){
    const grid=panel.querySelector('.hand-grid'),choices=[...grid.querySelectorAll('.hand-choice')],index=choices.findIndex(el=>el.querySelector('input').value===(pending?.uid||selected));
    if(index>=0){const columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length,end=choices[Math.min(choices.length-1,Math.floor(index/columns)*columns+columns-1)];let detail=panel.querySelector('.solo-card-detail');if(!detail){detail=document.createElement('div');detail.className='solo-card-detail';}detail.append(summary,details);end.after(detail);}
   }
