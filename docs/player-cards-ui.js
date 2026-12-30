@@ -5,7 +5,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const companyName=def=>root.WCARecords.companyName(def);
 const labels={Working:'労働者',Capitalist:'資本家',Middle:'中産階級',State:'政府'},resources={food:'食料',health:'医療',education:'教育',luxury:'ぜいたく品'},industries={Food:'食料',Luxury:'贅沢品',Health:'医療',Education:'教育',Media:'影響力'},skills={Gray:'未熟練',Green:'農業',Blue:'贅沢品',White:'医療',Orange:'教育',Purple:'メディア'};
 function copyLabel(owner,uid){const c=root.PlayerCards.card(owner,uid);return c.copies>1?`同名カード ${String(uid).split('#')[1]}/${c.copies}`:'この階級に1枚';}
-function selection(s){const owner=root.PlayerCards.activeOwner(s),hand=s.playerCards?.classes[owner]?.hand||[];return hand.includes(selected)?selected:hand[0];}
+function selection(s){const owner=root.PlayerCards.activeOwner(s),hand=s.playerCards?.classes[owner]?.hand||[];return hand.includes(selected)?selected:root.WCA.isSolo(s)?null:hand[0];}
 function politicalForm(s,owner,c,effect,pending,selected,form,commit){
  const E=root.WCA,fields=form.querySelector('#cardEffectFields'),preview=form.querySelector('#cardEffectPreview'),button=form.querySelector('#playCardEffect'),classLabels={Working:'労働者',Middle:'中産階級',Capitalist:'資本家'},values=s.records.personal[owner].values;
  const send=plan=>commit({type:pending?'playerCardContinue':'playerCardEffect',cardUid:pending?.uid||selected,plan,source:'ユーザー提供v6 JSON／公式v1.2 FAQ 印刷p.37'});
@@ -34,18 +34,24 @@ function render(s,flow,commit){
  const P=root.PlayerCards,owner=Object.keys(s.playerCards?.classes||{}).find(id=>s.records?.participants[id]==='human');
  if(!owner){if(!s.playerCards&&s.phase==='player'){const note=document.createElement('p');note.className='muted';note.textContent='このゲームは実物の手札管理を使用しています。アプリ内のカード引き・効果を使うには「新しいゲーム」から開始してください。';flow.append(note);}return;}
  const pile=s.playerCards.classes[owner],active=s.phase==='player',used=s.playerCards.used,pending=s.pendingPlayerCard;
- if(!pile.hand.includes(selected))selected=pile.hand[0];
+ const solo=root.WCA.isSolo(s);
+ if(!pile.hand.includes(selected))selected=solo?null:pile.hand[0];
  const panel=document.createElement('section');panel.className='player-hand';panel.id='playerHand';
- const hand=pile.hand.map(uid=>{const c=P.card(owner,uid),a=P.availability(s,owner,uid);return `<label class="hand-choice ${uid===selected?'selected':''}"><input type="radio" name="playerCard" value="${esc(uid)}" ${uid===selected?'checked':''} ${!active||used?'disabled':''}><span>${esc(c.name)}<small class="card-copy-label" title="${esc(copyLabel(owner,uid))}">${c.copies>1?`${String(uid).split('#')[1]}/${c.copies}`:'1枚'} · ${a.ready?'効果可':P.effects[c.id]?'条件待ち':'基本用'}</small></span></label>`;}).join('');
- panel.innerHTML=`<details ${active?'open':''}><summary>${labels[owner]}の手札 ${pile.hand.length}枚 · 山札 ${pile.deck.length}枚 · 捨て札 ${pile.discard.length}枚</summary>${active?`<p class="hand-instruction">${pending?(pending.kind==='politics'?'カード効果の続きが残っています。下の選択を完了してください。':'輸出カードを公開済みです。交換・売却を選んでカード効果を完了してください。'):used?'この手番のメインアクションは実行済みです。フリーアクションを行うか手番を終了してください。':'カードを選び、効果か基本アクションを1つ実行。'}</p>`:''}<div id="playerCardDetails"><div class="hand-grid">${hand}</div><div id="playerCardSummary" class="player-card-summary" aria-live="polite"></div><div id="cardEffectControls"></div></div><details class="hand-help"><summary>手札の使い方</summary><p class="card-pile-note">同名カードの番号は１枚ごとの区別です。残した手札２枚は次ラウンドへ持ち越し、捨て札は山札へ戻しません。選んだカードを基本アクション用に捨てるか、固有の効果を実行します。</p></details><details class="discard-cards"><summary>捨て札を見る</summary><ol>${pile.discard.map(uid=>`<li>${esc(P.card(owner,uid).name)} <small class="card-copy-label">${esc(copyLabel(owner,uid))}</small></li>`).join('')||'<li>なし</li>'}</ol></details></details>`;
+ const hand=pile.hand.map(uid=>{const c=P.card(owner,uid),a=P.availability(s,owner,uid);return `<label class="hand-choice ${uid===selected?'selected':''}"><input type="radio" name="playerCard" value="${esc(uid)}" ${uid===selected?'checked':''} ${!active||used?'disabled':''}><span>${esc(c.name)}<small class="card-copy-label" title="${esc(copyLabel(owner,uid))}">${solo?`<i class="card-state ${a.ready?'ready':'waiting'}" title="${a.ready?'効果を使用可能':'使用条件あり'}" aria-label="${a.ready?'効果を使用可能':'使用条件あり'}"></i>`:`${c.copies>1?`${String(uid).split('#')[1]}/${c.copies}`:'1枚'} · ${a.ready?'効果可':P.effects[c.id]?'条件待ち':'基本用'}`}</small></span></label>`;}).join('');
+ panel.innerHTML=`<details ${active?'open':''}><summary>${solo?`手札 <b>${pile.hand.length}</b>`:`${labels[owner]}の手札 ${pile.hand.length}枚 · 山札 ${pile.deck.length}枚 · 捨て札 ${pile.discard.length}枚`}</summary>${active?`<p class="hand-instruction">${pending?(pending.kind==='politics'?'カード効果の続きが残っています。下の選択を完了してください。':'輸出カードを公開済みです。交換・売却を選んでカード効果を完了してください。'):used?'この手番のメインアクションは実行済みです。フリーアクションを行うか手番を終了してください。':'カードを選び、効果か基本アクションを1つ実行。'}</p>`:''}<div id="playerCardDetails"><div class="hand-grid">${hand}</div><div id="playerCardSummary" class="player-card-summary" aria-live="polite"></div><div id="cardEffectControls"></div></div><details class="hand-help"><summary>手札の使い方</summary><p class="card-pile-note">同名カードの番号は１枚ごとの区別です。残した手札２枚は次ラウンドへ持ち越し、捨て札は山札へ戻しません。選んだカードを基本アクション用に捨てるか、固有の効果を実行します。</p></details><details class="discard-cards"><summary>捨て札を見る</summary><ol>${pile.discard.map(uid=>`<li>${esc(P.card(owner,uid).name)} <small class="card-copy-label">${esc(copyLabel(owner,uid))}</small></li>`).join('')||'<li>なし</li>'}</ol></details></details>`;
  const heading=flow.querySelector('h2');if(heading)heading.after(panel);else flow.append(panel);
  const details=panel.querySelector('#cardEffectControls'),summary=panel.querySelector('#playerCardSummary');
  const show=()=>{
+  if(solo)flow.querySelectorAll('.basic-actions').forEach(el=>el.disabled=!selected||used||!!pending);
+  if(solo&&(selected||pending?.uid)){
+   const grid=panel.querySelector('.hand-grid'),choices=[...grid.querySelectorAll('.hand-choice')],index=choices.findIndex(el=>el.querySelector('input').value===(pending?.uid||selected));
+   if(index>=0){const columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length,end=choices[Math.min(choices.length-1,Math.floor(index/columns)*columns+columns-1)];let detail=panel.querySelector('.solo-card-detail');if(!detail){detail=document.createElement('div');detail.className='solo-card-detail';}detail.append(summary,details);end.after(detail);}
+  }
   panel.querySelectorAll('.hand-choice').forEach(el=>el.classList.toggle('selected',el.querySelector('input').value===selected));
   const c=P.card(owner,pending?.uid||selected);if(!c){summary.innerHTML='';details.innerHTML='';return;}
   const a=P.availability(s,owner,pending?.uid||selected);
   summary.innerHTML=`<h3>${esc(c.name)} <small class="card-copy-label">${esc(copyLabel(owner,pending?.uid||selected))}</small></h3><p aria-label="${esc(c.effect)}">${root.GameSymbols.text(c.effect)}</p>${c.requirement?`<p class="muted">使用条件：${esc(c.requirement)}</p>`:''}${c.bonus?`<p class="muted">${root.GameSymbols.icon('legitimacy')}：${root.GameSymbols.text(c.bonus.detail||'+'+c.bonus.amount)}。${s.records.participants.State==='human'?'効果の実行時に反映します。':'国家プレイヤー不参加のため適用しません。'}</p>`:''}${!a.ready?`<p class="notice">${esc(a.reason)}</p>`:''}`;
-  details.innerHTML=`${active&&(!used||pending)&&a.ready?'<form id="playerCardEffectForm"><div id="cardEffectFields"></div><p id="cardEffectPreview" class="setup-summary" aria-live="polite"></p><button id="playCardEffect" type="submit">このカードの効果を使う</button></form>':''}`;
+  details.innerHTML=`${active&&(!used||pending)&&a.ready?`<form id="playerCardEffectForm"><div id="cardEffectFields"></div><p id="cardEffectPreview" class="setup-summary" aria-live="polite"></p><button id="playCardEffect" type="submit">${solo?'効果を使う':'このカードの効果を使う'}</button></form>`:''}`;
   if(!active||used&&!pending||!a.ready)return;
   const form=details.querySelector('form'),fields=form.querySelector('#cardEffectFields'),w=s.records.personal[owner].values,cap=s.records.personal.Capitalist.values;
   const qtyField=(title,max)=>`<label>${title}<input id="effectQty" type="number" min="0" max="${max}" value="${Math.min(1,max)}"></label>`;
@@ -176,7 +182,7 @@ function render(s,flow,commit){
   form.addEventListener('input',preview);form.addEventListener('change',preview);
   form.onsubmit=e=>{e.preventDefault();commit({type:pending?'playerCardContinue':'playerCardEffect',cardUid:pending?.uid||selected,plan:plan(),source:'ユーザー提供 hegemony_action_cards_full_v6_bonus_fixed.json'});};preview();
  };
- panel.querySelectorAll('[name="playerCard"]').forEach(input=>input.onchange=()=>{selected=input.value;show();});show();
+ panel.querySelectorAll('[name="playerCard"]').forEach(input=>input.onchange=()=>{selected=input.value;show();if(solo)panel.querySelector('.solo-card-detail')?.scrollIntoView({block:'nearest',behavior:'auto'});});show();
  if(active){
   const intro=flow.querySelector('h2 + .setup-summary')||flow.querySelector(':scope > .setup-summary');
   if(intro)intro.textContent='カード効果と基本アクションは、どちらか1つをメインアクションとして実行します。';

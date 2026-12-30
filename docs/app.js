@@ -92,7 +92,7 @@ function act(event){
   if(next.phase==='checks'&&['start','drawCard','card','check'].includes(event.type))next=E.reduce(next,{type:'checkAll'});
   if(E.isSolo(next)){const result=E.advanceSolo(next);next=result.state;soloIssue=result.issue||'';}
   const instructions=E.isSolo(next)?[]:event.type==='electionResolve'?electionInstructionGroups(before,next,event):boardInstructions(before,next,event);
-  if(event.type==='setup'){history=[];state=next;WCARecords.resetUi();document.getElementById('boardInstructionDialog')?.remove();}else{history.push(before);state=next;}
+  if(event.type==='setup'){history=[];state=next;WCARecords.resetUi();PlayerCardsUi.reset();document.getElementById('boardInstructionDialog')?.remove();}else{history.push(before);state=next;}
   $('error').hidden=true;render();if(event.type==='setup')window.scrollTo(0,0);persist();showBoardInstructions(instructions,navigate?positionTurnControls:null);if(navigate)positionTurnControls();return true;
  }catch(e){showError(e.message);return false;}
 }
@@ -187,19 +187,23 @@ function resumeSolo(){
  render();persist();
 }
 function renderSoloStatus(){
- const solo=E.isSolo(state);document.body.classList.toggle('solo-game',solo);
+ const solo=E.isSolo(state);document.body.classList.toggle('solo-game',solo);document.body.classList.toggle('solo-choosing',solo&&state.phase==='player');
  document.getElementById('soloProgress')?.remove();if(!solo)return;
  const panel=document.createElement('section');panel.id='soloProgress';panel.className='solo-progress';panel.setAttribute('aria-label','ソロゲームの進行');
  const voting=state.phase==='election',title=soloIssue?'自動進行を一時停止しました':state.phase==='finished'?'ゲーム終了':voting?'投票の選択':'あなたの手番',hint=soloIssue?soloIssue:state.phase==='finished'?'最終得点を確定し、保存しました。':voting?(state.election.step==='declare'?'この法案への賛否を選んでください。':'公開された投票駒を見て、使う影響力を選んでください。'):state.pendingPlayerCard?'カード効果の残りの選択を完了してください。':state.playerCards.used?'必要ならフリーアクションを行い、手番を終了してください。':'手札を選び、カード効果か基本アクションを1つ実行してください。';
  const labels={start:'手番開始・AIカード',check:'チェック',checkAll:'優先順位を確定',action:'オートマの行動',freeAction:'資源使用',end:'手番終了',productionProduce:'生産と賃金',productionNeeds:'食料需要',productionImf:'IMF',productionTaxes:'納税',electionRefill:'投票袋の補充',electionEmergencyRefill:'投票袋の緊急補充',electionDeclare:'投票駒を公開',electionResolve:'投票結果',scoringApply:'ラウンド得点',preparationApply:'次ラウンドの準備',gameEndApply:'最終得点'};
  let last=state.log.length-1;while(last>=0&&!state.log[last].event?.automatic)last--;let first=last;while(first>0&&state.log[first-1].event?.automatic)first--;
  const recent=last>=0?state.log.slice(first,last+1).filter(l=>l.type!=='check'):[];
- panel.innerHTML=`<div class="solo-progress-heading"><span class="eyebrow">SOLO GAME · 資本家 vs 労働者オートマ</span><strong role="status">${title}</strong></div><p>${esc(hint)}</p>${soloIssue?'<button id="soloResume" class="quiet">自動進行を再開</button>':''}${recent.length?`<details id="soloRecent"><summary>直近の自動進行 · ${recent.length}件</summary><ol>${recent.map(l=>`<li><strong>${esc(labels[l.type]||l.type)}</strong><span>${esc(l.note)}</span></li>`).join('')}</ol><p class="muted">抽選や判定の詳細は操作履歴から確認できます。</p></details>`:''}`;
+ panel.innerHTML=`<div class="solo-progress-heading"><span class="eyebrow">SOLO GAME · 資本家 vs 労働者オートマ</span><strong role="status">${title}</strong></div>${soloIssue||state.pendingPlayerCard||voting?`<p>${esc(hint)}</p>`:''}${soloIssue?'<button id="soloResume" class="quiet">自動進行を再開</button>':''}${recent.length?`<details id="soloRecent"><summary>履歴 <small>${recent.length}</small></summary><ol>${recent.map(l=>`<li><strong>${esc(labels[l.type]||l.type)}</strong><span>${esc(l.note)}</span></li>`).join('')}</ol><p class="muted">抽選や判定の詳細は操作履歴から確認できます。</p></details>`:''}`;
  const voteResult=state.election?.results?.at(-1)||state.lastElection;
  if(voteResult)panel.insertAdjacentHTML('beforeend',electionResultHtml(voteResult));
  ($('soloWorkspace')||$('boardSummary')).before(panel);if($('soloResume'))$('soloResume').onclick=resumeSolo;
  if(voting&&$('electionDeclare'))$('electionDeclare').textContent='賛否を決めて投票駒を公開';
  if(state.phase==='finished'||voting){document.querySelector('header h1').textContent=state.phase==='finished'?'ゲーム終了':'投票';document.querySelector('header .badge').textContent='SOLO';}
+}
+function soloIcon(name){
+ const paths={cards:'M6 5h12v15H6z M3 16V2h12',action:'M12 3 3 9l9 5 9-5-9-6z M3 14l9 5 9-5',free:'m13 2-8 12h6l-1 8 9-12h-6z',board:'M3 3h18v18H3z M3 11h18 M11 3v18'};
+ return `<svg class="solo-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.cards}"/></svg>`;
 }
 function closeSoloBoard(){
  const dialog=$('soloBoardDialog');if(!dialog)return;
@@ -228,7 +232,7 @@ function renderSoloWorkspace(){
  if(state.phase==='player'){
   const nav=document.createElement('nav');nav.className='solo-action-links';nav.setAttribute('aria-label','手番内の操作');
   for(const [label,selector] of [['手札と効果','#playerHand'],['基本アクション','#flow .basic-actions'],['フリーアクション','#flow .free-actions']]){
-   const button=document.createElement('button');button.type='button';button.className='quiet';button.textContent=label;button.onclick=()=>jump(selector);nav.append(button);
+   const button=document.createElement('button');button.type='button';button.className='quiet';button.setAttribute('aria-label',label);button.title=label;button.innerHTML=soloIcon(label==='手札と効果'?'cards':label==='基本アクション'?'action':'free')+`<span>${label==='手札と効果'?'手札':label==='基本アクション'?'行動':'フリー'}</span>`;button.onclick=()=>jump(selector);nav.append(button);
   }
   flow.querySelector('h2')?.after(nav);
  }
@@ -236,8 +240,8 @@ function renderSoloWorkspace(){
  const metric=(label,key)=>`<span class="solo-pocket" aria-label="${esc(label+' '+cap[key])}"><small>${S.names[key]?S.icon(key):esc(label)}</small><strong data-solo-pocket="${key}">${esc(cap[key])}</strong></span>`;
  dock.innerHTML=`<div class="solo-pocket-resources" aria-label="資本家の収入・資本・通常倉庫">${[['収入','revenue'],['資本','capital'],['影響力','influence'],['食料','food'],['ぜいたく品','luxury'],['医療','health'],['教育','education']].map(([label,key])=>metric(label,key)).join('')}</div><div class="solo-dock-actions"><button type="button" id="soloOpenBoard" class="quiet">盤面・政策を見る</button></div>`;
  const actions=dock.querySelector('.solo-dock-actions'),end=$('playerEnd');
- if(end){end.classList.remove('quiet');actions.append(end);}else{const button=document.createElement('button');button.type='button';button.textContent=state.phase==='finished'?'最終得点を見る':'選択へ戻る';button.onclick=()=>jump(flow);actions.append(button);}
- document.body.append(dock);$('soloOpenBoard').onclick=openSoloBoard;
+ if(end){end.classList.remove('quiet');end.textContent='手番終了';actions.append(end);}else{const button=document.createElement('button');button.type='button';button.textContent=state.phase==='finished'?'最終得点を見る':'選択へ戻る';button.onclick=()=>jump(flow);actions.append(button);}
+ document.body.append(dock);$('soloOpenBoard').innerHTML=soloIcon('board')+'<span>盤面</span>';$('soloOpenBoard').setAttribute('aria-label','盤面・政策を見る');$('soloOpenBoard').onclick=openSoloBoard;
 }
 function checkSummaryHtml(s=state){
  const summary=E.currentCheckSummary(s);if(!summary?.checks.length)return '';

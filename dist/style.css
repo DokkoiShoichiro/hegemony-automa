@@ -355,3 +355,39 @@ label:has([data-vote="middleVotesOutside"],[data-election-cube="Middle"],[data-c
  #soloBoardDialog .summary-grid,#soloWorkspace:has(#view-turn[hidden]) .summary-grid{grid-template-columns:minmax(0,1fr)}
  .solo-game .summary-stats strong{font-size:1rem}
 }
+
+/* Solo: quiet defaults, detail on selection. */
+.solo-game>header .eyebrow,.solo-game>header .badge{display:none}
+.solo-game>header h1{font-size:1rem;font-weight:500;color:#aebcd0}
+.solo-game .solo-progress{background:transparent;border:0;padding:0;margin:0 0 10px}
+.solo-game .solo-progress-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.solo-game .solo-progress details{border:0;padding:0;text-align:right}
+.solo-game .solo-progress details[open]{background:#111e30;padding:12px;border-radius:8px;text-align:left}
+.solo-game .solo-progress summary{font-size:.75rem;color:#aebcd0}
+.solo-game .solo-progress summary small{margin-left:4px;color:#8495ab}
+.solo-choosing #flow>h2,.solo-choosing #flow>.setup-summary,.solo-choosing #flow>.muted,.solo-game #playerHand .hand-instruction{display:none}
+.solo-choosing #flow>h2{display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.solo-game #playerHand{border:0;background:transparent;padding:0}
+.solo-game #playerHand>details{border:0;padding:0}
+.solo-game #playerHand>details>summary{font-size:.85rem;color:#b7c4d6;margin-bottom:12px}
+.solo-game .hand-grid{gap:8px}
+.solo-game .hand-choice{min-height:88px;border-radius:10px;background:#152236;border-color:#344761;position:relative;padding:14px 12px}
+.solo-game .hand-choice input{position:absolute;opacity:0;width:1px;height:1px}
+.solo-game .hand-choice:has(input:focus-visible){outline:2px solid #ffb454;outline-offset:3px}
+.solo-game .hand-choice.selected{border-color:#ffb454;background:#302b24}
+.solo-game .hand-choice .card-copy-label{position:absolute;right:7px;bottom:5px;font-size:0}
+.card-state{display:inline-block;width:5px;height:5px;border-radius:50%;background:#718299}.card-state.ready{background:#89cba8}
+.solo-game #playerCardSummary:empty,.solo-game #cardEffectControls:empty{display:none}
+.solo-game #playerCardSummary:not(:empty){margin-top:14px}
+.solo-game .player-card-summary .card-copy-label{display:none}
+.solo-game .player-card-summary .muted{font-size:.75rem}
+.solo-game .hand-help,.solo-game .discard-cards{font-size:.75rem;color:#93a5bc}
+.solo-game .solo-action-links{margin:0 0 18px;gap:0;border-bottom:1px solid #344761}
+.solo-game .solo-action-links button{display:flex;gap:8px;align-items:center;justify-content:center;background:transparent;border:0;border-radius:0;font-weight:500;padding:10px 8px;color:#aebcd0}
+.solo-game .solo-action-links button:hover,.solo-game .solo-action-links button:focus-visible{color:#ffca78;background:#1b2a3e}
+.solo-ui-icon{width:20px;height:20px;flex-shrink:0}
+#soloOpenBoard{display:flex;align-items:center;justify-content:center;gap:8px}
+.solo-game .free-action-status{font-size:.75rem}
+.solo-game #soloWorkspace>.board-summary .summary-slot-legend{display:none}
+
+.solo-card-detail{grid-column:1/-1;border-left:2px solid #ffb454;padding:0 12px 12px;background:#111e30;border-radius:0 8px 8px 0;min-width:0}

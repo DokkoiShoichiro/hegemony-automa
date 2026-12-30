@@ -9,9 +9,17 @@ const {chromium}=require(process.argv[2]||'playwright'),assert=require('node:ass
  assert.equal(await page.locator('#soloDock #playerEnd').count(),1);assert.equal(await page.locator('#playerEnd').isDisabled(),true);
  assert.equal(await page.locator('#boardSummary [data-summary-class=Middle]').isVisible(),false);
  assert.equal(await page.locator('[data-solo-policy]').count(),7);
+ assert.equal(await page.locator('[name=playerCard]:checked').count(),0);
+ assert.equal(await page.locator('#playerCardSummary').innerText(),'');
+ assert.equal(await page.locator('#cardEffectControls').innerText(),'');
+ assert.equal(await page.locator('#flow .basic-actions').evaluate(el=>el.disabled),true);
+ assert.equal(await page.locator('.hand-instruction').isVisible(),false);
+ assert.equal(await page.getByRole('button',{name:'基本アクション',exact:true}).locator('svg').count(),1);
  assert(await page.evaluate(()=>{const b=document.querySelector('#boardSummary').getBoundingClientRect(),f=document.querySelector('#view-turn').getBoundingClientRect();return b.right<=f.left&&Math.abs(b.top-f.top)<2;}));
  const select=page.locator('[name=playerCard]').nth(1);await select.check();const selected=await select.getAttribute('value');
- await page.locator('.solo-action-links button').filter({hasText:'基本アクション'}).click();assert.equal(await page.evaluate(()=>document.activeElement.matches('#flow .basic-actions')),true);
+ assert((await page.locator('#playerCardSummary').innerText()).length>0);
+ assert.equal(await page.locator('#flow .basic-actions').evaluate(el=>el.disabled),false);
+ await page.getByRole('button',{name:'基本アクション',exact:true}).click();assert.equal(await page.evaluate(()=>document.activeElement.matches('#flow .basic-actions')),true);
  // Create a draft in an existing purchase form. Board inspection must not rerender it.
  await page.locator('#capPurchaseSource').evaluate(el=>el.closest('details').open=true);
  const draft=page.locator('#capDestination');
@@ -44,7 +52,7 @@ const {chromium}=require(process.argv[2]||'playwright'),assert=require('node:ass
  // The other board tabs still work and the turn dock does not cover their editors.
  await page.locator('#tab-personal').click();assert.equal(await page.locator('#view-personal').isVisible(),true);assert.equal(await page.locator('#soloDock').isVisible(),false);assert.equal(await page.locator('#soloProgress').isVisible(),false);
  await page.locator('#tab-turn').click();assert.equal(await page.locator('#soloDock').isVisible(),true);
- await page.locator('.solo-action-links button').filter({hasText:'手札と効果'}).click();assert.equal(await page.evaluate(()=>document.activeElement.id),'playerHand');
+ await page.getByRole('button',{name:'手札と効果',exact:true}).click();assert.equal(await page.evaluate(()=>document.activeElement.id),'playerHand');
  // A game without a human turn still provides a way back to its current decision.
  await page.evaluate(()=>{state.phase='election';state.election={step:'influence',mode:'immediate',queue:[{id:'2',from:'B',target:'A',proposer:'Capitalist'}],current:0,returnPhase:'player',results:[],sides:{Working:'against',Capitalist:'favor'},cubes:{Working:2,Capitalist:2,Middle:1},autoPlans:{Working:{type:'none',spend:0,cards:0}}};render();});
  assert.equal(await page.locator('#soloDock #playerEnd').count(),0);assert.equal(await page.locator('#soloDock button').last().innerText(),'選択へ戻る');
