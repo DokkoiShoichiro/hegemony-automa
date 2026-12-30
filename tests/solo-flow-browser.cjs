@@ -6,11 +6,20 @@ const {chromium}=require(process.argv[2]||'playwright'),assert=require('node:ass
  await page.locator('#setupWelcomeForm button[type=submit]').click();
  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('wca-assistant-v4')));
  const safe=async()=>{assert.equal(await page.locator('#boardInstructionDialog[open]').count(),0);assert.equal(await page.locator('#error').isVisible(),false,await page.locator('#error').textContent());};
+ const playMain=async(s)=>{
+  if(!s.playerFreeAction&&s.turn===1){await page.locator('#tableFree').click();await page.locator('[data-free-kind=PRICE]').click();await page.locator(`[data-price-food="${s.records.personal.Capitalist.values.foodPrice===15?9:15}"]`).click();await page.locator('#tableChoiceCommit').click();}
+  const open=async()=>{await page.locator('[name=playerCard]').first().check();await page.locator('[data-card-mode=basic]').click();};await open();
+  if(s.turn===2){await page.locator('#tableBeginLobby').click();await page.locator('#tableChoiceCommit').click();return;}
+  if(s.turn===3&&s.records.trade.businessDeals.length){await page.locator('#tableBeginDeal').click();await page.locator('[data-table-deal="0"]').click();await page.locator('[data-table-deal-destination=freeTrade]').click();await page.locator('#tableDealCommit').click();return;}
+  if(s.turn===4){await page.locator('#tableBeginExport').click();const eligible=page.locator('[data-table-export-offer][aria-disabled=false][aria-pressed=false]');if(await eligible.count()){await eligible.first().click();await page.locator('#tableExportCommit').click();return;}await page.locator('#tableExportCancel').click();await open();}
+  if(s.turn===5&&Object.entries(s.records.companies).filter(([id,c])=>c.status==='built'&&id.startsWith('cc_')).length<12){await page.locator('#tableBeginBuild').click();const market=page.locator('[data-table-market]:not(:disabled)');if(await market.count()){await market.first().click();if(await page.locator('#tableBuildCommit').isEnabled()){await page.locator('#tableBuildCommit').click();return;}}await page.keyboard.press('Escape');await open();}
+  await page.locator('#tableBeginPressure').click();await page.locator('#tableChoiceCommit').click();
+ };
  console.log('solo setup completed');let data=await saved();assert.equal(data.state.playMode,'solo');assert.equal(data.state.phase,'player');assert.equal(data.state.log.filter(l=>l.type==='action').length,1);assert.equal(await page.locator('#soloProgress').isVisible(),true);await safe();
  for(const width of [320,390,1280]){await page.setViewportSize({width,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`overflow at ${width}`);}
  await page.setViewportSize({width:390,height:844});
  const same=(a,b,label)=>assert(JSON.stringify(a)===JSON.stringify(b),label);const before=await saved();await page.reload();same(await saved(),before,'initial reload changed save');console.log('initial reload passed');
- await page.locator('[name=playerCard]').first().check();await page.locator('[data-card-mode=basic]').click();await page.locator('#capPressure').evaluate(el=>el.closest('details').open=true);await page.locator('#capPressure').click();
+ await page.locator('[name=playerCard]').first().check();await page.locator('[data-card-mode=basic]').click();await page.locator('#tableBeginPressure').click();await page.locator('#tableChoiceCommit').click();
  const used=await saved();assert.equal(used.state.playerCards.used,true);await safe();
  await page.locator('#playerEnd').click();data=await saved();assert.equal(data.state.turn,2);assert.equal(data.state.log.filter(l=>l.type==='action').length,2);await safe();
  await page.locator('#undo').click();same((await saved()).state,used.state,'grouped undo/reload changed player choice');await page.reload();same((await saved()).state,used.state,'grouped undo/reload changed player choice');await page.locator('#playerEnd').click();console.log('undo and resume passed');
@@ -19,7 +28,7 @@ const {chromium}=require(process.argv[2]||'playwright'),assert=require('node:ass
   const s=(await saved()).state;if(i%10===0)console.log('solo progress',i,s.round,s.turn,s.phase);await safe();if(s.phase==='finished')break;
   if(s.phase==='player'){
    if(s.playerCards.used)await page.locator('#playerEnd').click();
-   else{await page.locator('[name=playerCard]').first().check();await page.locator('[data-card-mode=basic]').click();await page.locator('#capPressure').evaluate(el=>el.closest('details').open=true);await page.locator('#capPressure').click();}
+   else{await playMain(s);}
   }else if(s.phase==='election'){
    if(s.election.step==='declare'){
     assert.equal(await page.locator('[data-election-cube]').first().isVisible(),false);
@@ -28,7 +37,7 @@ const {chromium}=require(process.argv[2]||'playwright'),assert=require('node:ass
    }else{await page.locator('#tableVoteResolve').click();}
   }else throw Error(`Unexpected automatic stop: ${s.phase}`);
  }
- data=await saved();assert.equal(data.state.phase,'finished');assert.equal(data.state.round,5);assert.equal(data.state.log.filter(l=>l.type==='action').length,25);assert.equal(data.state.playerCards.classes.Capitalist.discard.length,25);assert.equal(await page.locator('#flow .winner').count()>0,true);await safe();
+ data=await saved();assert.equal(data.state.phase,'finished');assert.equal(data.state.round,5);assert.equal(data.state.log.filter(l=>l.type==='action').length,25);assert.equal(data.state.playerCards.classes.Capitalist.discard.length,25);assert(new Set(data.state.log.filter(l=>['playerLobby','playerPressure','playerPurchase','playerExport','playerBuild'].includes(l.type)).map(l=>l.type)).size>=4,'full game should exercise different main actions');assert(data.state.log.some(l=>l.type==='capitalistFree'));assert.equal(await page.locator('#flow .winner').count()>0,true);await safe();
  await page.reload();same(await saved(),data,'finished reload changed save');
  // A human proposer has fixed stance; retain the influence choice and reveal once.
  await page.evaluate(()=>{state=WCA.reduce(WCA.initial(),{type:'setup',players:2,automaClass:'Working',playMode:'solo',confirmed:true,managePlayerCards:true});state.phase='election';state.election={step:'declare',mode:'immediate',queue:[{id:'2',from:'B',target:'A',proposer:'Capitalist',immediate:true}],current:0,returnPhase:'player',results:[]};state.records.personal.Capitalist.values.influence=2;history=[];persist();});

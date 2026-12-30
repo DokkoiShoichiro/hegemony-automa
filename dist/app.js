@@ -157,6 +157,7 @@ function applyPlayerFreeLocks(){
  document.querySelectorAll('.free-action-status').forEach(el=>el.textContent=!state.playerFreeAction?(owner==='State'?'フリーアクションは1手番に1回です。':'フリーアクションは1手番に1回。労働者の入れ替えを選ぶと、入れ替えだけを繰り返せます。'):state.playerFreeAction.action==='SWAP'?'この手番は労働者の入れ替えのみ、繰り返し実行できます。':'この手番のフリーアクションは使用済みです。');
 }
 function render(){
+ document.title=E.isSolo(state)?'Hegemony Solo':'Hegemony Automa';document.querySelector('footer').textContent=E.isSolo(state)?'HEGEMONY · 非公式ソロプレイ':'非公式プレイ補助 · 労働者・資本家・中産階級 各30枚を内蔵';
  globalThis.Tabletop?.close();
  document.getElementById('soloDock')?.remove();
  const automa=classLabels[state.automaClass]||'労働者';document.querySelector('header h1').textContent=`${automa}オートマの手番`;document.querySelector('header .badge').textContent=state.automaClass==='Capitalist'?'CCA':state.automaClass==='Middle'?'MCA':'WCA';
@@ -179,7 +180,7 @@ function render(){
  globalThis.MiddleClassUi?.decorate(state);applyPlayerFreeLocks();
  renderSoloStatus();
  renderSoloWorkspace();
- globalThis.Tabletop?.render(state,act,render);
+ globalThis.Tabletop?.render(state,act,render);if(E.isSolo(state))globalThis.TablePlay?.result(state,history.at(-1));
  document.querySelectorAll('#flow > .source').forEach(p=>{const d=document.createElement('details');d.className='rule-detail';const summary=document.createElement('summary');summary.textContent='出典を確認';p.before(d);d.append(summary,p);});
 }
 function resumeSolo(){

@@ -242,11 +242,9 @@ function applyEffect(s,owner,c,plan={}){
   check(Number.isSafeInteger(plan.dealIndex)&&r.trade.businessDeals[plan.dealIndex],'商取引カードを選んでください');
   for(const key of ['revenue','capital','loans','food','luxury','foodStorage','luxuryStorage','freeTradeFood','freeTradeLuxury'])known(cap[key],'資本家の'+key);
   known(state.cash,'国庫');r.trade=root.WCARecords.tradeData(r.trade);const deal=r.trade.businessDeals[plan.dealIndex];check(deal.food+deal.luxury>0,'商取引カードの商品数量を確認してください');
-  const importedBefore={food:cap.food,luxury:cap.luxury,freeTradeFood:cap.freeTradeFood,freeTradeLuxury:cap.freeTradeLuxury},purchaseResult=root.WCARecords.applyCapitalistPurchase(r,{source:'BusinessDeal',dealIndex:plan.dealIndex,destination:plan.destination},s.positions[6]);r=purchaseResult.records;
-  const imported=r.personal.Capitalist.values;
-  if(plan.destination==='regular')for(const [key,capacity] of [['food',8],['luxury',12]])imported[key]=Math.min(imported[key],capacity*(1+imported[key+'Storage']));
-  const losses={};for(const key of ['food','luxury']){const storageKey=plan.destination==='regular'?key:key==='food'?'freeTradeFood':'freeTradeLuxury';losses[key]=importedBefore[storageKey]+deal[key]-imported[storageKey];}
-  r=exportTransactions(r,plan.transactions||[],['food','luxury']);tradeEffect={type:'foreignPartner',deal:copy(deal),destination:plan.destination,total:purchaseResult.total,tariff:purchaseResult.tariff,losses};break;
+  const purchaseResult=root.WCARecords.applyCapitalistPurchase(r,{source:'BusinessDeal',dealIndex:plan.dealIndex,destination:plan.destination,regular:plan.regular},s.positions[6]);r=purchaseResult.records;
+  const losses=copy(purchaseResult.lost);
+  r=exportTransactions(r,plan.transactions||[],['food','luxury']);tradeEffect={type:'foreignPartner',deal:copy(deal),destination:purchaseResult.destination,total:purchaseResult.total,tariff:purchaseResult.tariff,losses};break;
  }
  case 'exportInsight':{
   validate(s);const pending=s.pendingPlayerCard;check(pending?.cardId===c.id&&pending.owner===owner,'先に輸出カード2枚を公開してください');
