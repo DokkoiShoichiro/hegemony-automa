@@ -20,7 +20,7 @@ function render(s,table){
 function begin(s,uid,commit,refresh){
  root.Tabletop.close();const table=$('soloTabletop'),zone=$('tablePlayZone'),offers=s.records.trade.exportCard.offers,card=root.PlayerCards.card('Capitalist',uid),stock=$('tableWarehouse');
  const current={cancel:refresh,indices:[],source:null,event:null,submitted:false};draft=current;root.document.body.classList.add('tabletop-exporting');
- root.document.querySelectorAll('#playerHand input,[data-table-market],#tableFree,#soloOpenBoard').forEach(el=>el.disabled=true);
+ root.document.querySelectorAll('#playerHand input,[data-table-market],[data-table-deal],#tableFree,#soloOpenBoard').forEach(el=>el.disabled=true);
  zone.innerHTML=`<div class="table-export-board"><header class="table-export-heading"><div class="table-build-card playing-card">${root.Tabletop.cardFace(card,uid)}</div><div><h3>海外市場</h3><span>${esc(s.records.trade.exportCard.name)}</span></div></header><section class="table-export-card" aria-label="輸出カード"><div id="tableExportOffers"></div></section><p id="tableExportStatus" role="status"></p><div id="tableExportWarehouse"></div><div class="table-build-actions"><button type="button" id="tableExportCancel" class="quiet">戻す</button><button type="button" id="tableExportCommit" disabled>販売</button></div></div>`;$('tableExportWarehouse').append(stock);
  function draw(){
   let plan=null;if(current.indices.length)plan=preview(s,uid,current.indices);current.event=plan?.event||null;
@@ -36,5 +36,5 @@ function begin(s,uid,commit,refresh){
  $('tableExportCancel').onclick=refresh;$('tableExportCommit').onclick=()=>{if(draft!==current||current.submitted||!current.event)return;current.submitted=true;if(commit(current.event)===false)current.submitted=false;};draw();zone.scrollIntoView({block:'nearest'});$('tableExportOffers').querySelector('button')?.focus({preventScroll:true});
 }
 root.document?.addEventListener('keydown',event=>{if(event.key==='Escape'&&draft&&!root.document.querySelector('dialog[open]')){event.preventDefault();draft.cancel();}});
-root.TableExports={preview,begin,render,reset};
+root.TableExports={preview,begin,render,reset,cubes,warehouse};
 })(globalThis);

@@ -4,7 +4,7 @@ const E=root.WCA,$=id=>document.getElementById(id),esc=s=>String(s??'').replace(
 let draft=null;
 const supports=effect=>['politicsMovement','politicsRadical','politicsDouble','politicsPolling'].includes(effect);
 function reset(){draft=null;document.body.classList.remove('tabletop-proposing','tabletop-election');}
-function freeze(){document.querySelectorAll('#playerHand input,[data-table-market],#tableFree,#soloOpenBoard').forEach(el=>el.disabled=true);}
+function freeze(){document.querySelectorAll('#playerHand input,[data-table-market],[data-table-deal],#tableFree,#soloOpenBoard').forEach(el=>el.disabled=true);}
 function marker(button,owner,preview=false){const token=document.createElement('i');token.className='table-bill-token'+(preview?' preview':'');token.dataset.billOwner=owner;token.setAttribute('aria-label',names[owner]+'の法案');button.append(token);}
 function decorate(s,table){
  const proposals={...s.proposals};if(s.phase==='election'){const p=E.currentElection(s);proposals[p.id]=p;}
