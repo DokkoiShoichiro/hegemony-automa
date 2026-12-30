@@ -23,16 +23,16 @@ const {chromium}=require(process.argv[2]||'playwright'),assert=require('node:ass
   }else if(s.phase==='election'){
    if(s.election.step==='declare'){
     assert.equal(await page.locator('[data-election-cube]').first().isVisible(),false);
-    const choice=page.locator('select[data-election-side="Capitalist"]');if(await choice.count())await choice.selectOption('against');
-    await page.locator('#electionDeclare').click();
-   }else{const spend=page.locator('[data-human-spend="Capitalist"]');if(await spend.count())await spend.fill('0');await page.locator('#electionResolve').click();}
+    await page.locator('[data-vote-side=against]').click();
+    await page.locator('#tableVoteReveal').click();
+   }else{await page.locator('#tableVoteResolve').click();}
   }else throw Error(`Unexpected automatic stop: ${s.phase}`);
  }
  data=await saved();assert.equal(data.state.phase,'finished');assert.equal(data.state.round,5);assert.equal(data.state.log.filter(l=>l.type==='action').length,25);assert.equal(data.state.playerCards.classes.Capitalist.discard.length,25);assert.equal(await page.locator('#flow .winner').count()>0,true);await safe();
  await page.reload();same(await saved(),data,'finished reload changed save');
  // A human proposer has fixed stance; retain the influence choice and reveal once.
  await page.evaluate(()=>{state=WCA.reduce(WCA.initial(),{type:'setup',players:2,automaClass:'Working',playMode:'solo',confirmed:true,managePlayerCards:true});state.phase='election';state.election={step:'declare',mode:'immediate',queue:[{id:'2',from:'B',target:'A',proposer:'Capitalist',immediate:true}],current:0,returnPhase:'player',results:[]};state.records.personal.Capitalist.values.influence=2;history=[];persist();});
- await page.reload();data=await saved();assert.equal(data.state.election.step,'influence');assert.equal(await page.locator('[data-human-spend="Capitalist"]').isVisible(),true);const cubes=data.state.election.cubes;await page.reload();assert.deepEqual((await saved()).state.election.cubes,cubes);await page.locator('[data-human-spend="Capitalist"]').fill('1');await page.locator('#electionResolve').click();await safe();assert.equal((await saved()).state.phase,'player');
+ await page.reload();data=await saved();assert.equal(data.state.election.step,'influence');assert.equal(await page.locator('#tableVoting').isVisible(),true);const cubes=data.state.election.cubes;await page.reload();assert.deepEqual((await saved()).state.election.cubes,cubes);await page.locator('[data-influence-count="1"]').click();await page.locator('#tableVoteResolve').click();await safe();assert.equal((await saved()).state.phase,'player');
  assert.match(await page.locator('#soloProgress .election-result').textContent(),/政策2：可決|政策2：否決/);
  await page.locator('#soloRecent summary').click();await page.screenshot({path:process.env.SOLO_SCREENSHOT||'/workspace/scratch/solo-after.png',fullPage:true});
  // Existing assistant saves retain their explicit execution flow after reload.

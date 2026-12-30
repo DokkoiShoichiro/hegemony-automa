@@ -140,7 +140,7 @@ function proposePolitical(s,owner,cardId,plan,exclude){
  else{requireThat(values.billMarkers>0,'法案マーカーがありません');values.billMarkers--;s.proposals[id]={proposer:owner,from,target,round:s.round,turn:s.turn};aside(s,'policies',id,'bill:'+owner);}
  return proposal;
 }
-function applyPlayerPolitics(s,played,plan={},continuing=false){
+function applyPlayerPolitics(s,played,plan={},continuing=false,preview=false){
  const owner=played.owner,id=played.definition.id,effect=root.PlayerCards.effects[id],values=s.records.personal[owner].values;
  requireThat(s.phase==='player'&&politicalEffect(id)&&s.records.participants[owner]==='human','政治カードを使用できません');
  if(continuing){validatePlayerPolitics(s);const p=s.pendingPlayerCard;
@@ -166,7 +166,16 @@ function applyPlayerPolitics(s,played,plan={},continuing=false){
  if(effect==='politicsMovement'){const key=CUBE_KEYS[owner],added=Math.min(2,s.records.common.values[key]);s.records.common.values[key]-=added;s.lastPlayerCard.politics.added=added;}
  const priorityBefore={policies:copy(s.policies),aside:copy(s.aside.policies)};
  const proposal=proposePolitical(s,owner,id,effect==='politicsPolling'?{...plan,immediate:false}:plan);
- if(effect==='politicsPolling'){pending.step='poll';pending.proposal=proposal;pending.priorityBefore=priorityBefore;pending.drawn=drawPoliticalCubes(s,5,plan.draw);s.lastPlayerCard.politics.drawn=copy(pending.drawn);s.pendingPlayerCard=pending;}
+ if(effect==='politicsPolling'){if(preview)return;pending.step='poll';pending.proposal=proposal;pending.priorityBefore=priorityBefore;pending.drawn=drawPoliticalCubes(s,5,plan.draw);s.lastPlayerCard.politics.drawn=copy(pending.drawn);s.pendingPlayerCard=pending;}
+}
+// Validate a proposal without revealing polling cubes or advancing randomness.
+function previewProposal(state,event){
+ requireThat(['playerPolicy','playerCardEffect','playerCardContinue'].includes(event.type),'法案のプレビューではありません');
+ if(event.type==='playerCardEffect')requireThat(['politicsMovement','politicsRadical','politicsDouble','politicsPolling'].includes(root.PlayerCards.effects[root.PlayerCards.card('Capitalist',event.cardUid)?.id]),'法案を提出するカードではありません');
+ if(event.type==='playerCardEffect'&&root.PlayerCards.effects[root.PlayerCards.card('Capitalist',event.cardUid)?.id]==='politicsPolling'){
+  const s=copy(state),played=root.PlayerCards.consume(s,event);applyPlayerPolitics(s,played,event.plan,false,true);validate(s);return s;
+ }
+ return reduce(state,event);
 }
 // Player-requested turn limit: one free action; swaps alone may repeat.
 function freeAllowed(s,owner,action){const used=s.playerFreeAction;return !used||used.owner===owner&&used.action==='SWAP'&&action==='SWAP';}
@@ -469,5 +478,5 @@ function advanceSolo(state,{random=Math.random,limit=256}={}){
   throw Error('自動処理の上限に達しました。状態を確認してください');
  }catch(error){return {state:s,events,issue:error.message};}
 }
-const api={isSolo,soloDeclaration,soloResolution,nextSoloEvent,advanceSolo,randomCubeDraw,currentCheckSummary,catalog,humanClass,automaIds,middleInitial,freeAllowed,ACTIONS,CHECKS,initial,capitalistInitial,actionIds,checkIds,copy,rows,rank,locate,move,compress,validate,reduce,refillPlan,emergencyRefillPlan,politicalOptions,validatePlayerPolitics,bagCount,automaStance,voters,voteTotals,currentElection,randomDeck,IMMIGRATION_CARD_DATA,validImmigrationDeck,randomImmigrationDeck,drawImmigrationCards,EXPORT_CARD_DATA,BUSINESS_DEAL_DATA,validTradeDecks,randomTradeDecks,drawTradeCards};root.WCA=api;if(typeof module!=='undefined')module.exports=api;
+const api={previewProposal,isSolo,soloDeclaration,soloResolution,nextSoloEvent,advanceSolo,randomCubeDraw,currentCheckSummary,catalog,humanClass,automaIds,middleInitial,freeAllowed,ACTIONS,CHECKS,initial,capitalistInitial,actionIds,checkIds,copy,rows,rank,locate,move,compress,validate,reduce,refillPlan,emergencyRefillPlan,politicalOptions,validatePlayerPolitics,bagCount,automaStance,voters,voteTotals,currentElection,randomDeck,IMMIGRATION_CARD_DATA,validImmigrationDeck,randomImmigrationDeck,drawImmigrationCards,EXPORT_CARD_DATA,BUSINESS_DEAL_DATA,validTradeDecks,randomTradeDecks,drawTradeCards};root.WCA=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
