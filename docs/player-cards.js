@@ -404,6 +404,15 @@ function applyEffect(s,owner,c,plan={}){
  if(a.effect==='exportInsight')delete s.pendingPlayerCard;
  return s;
 }
-const api={assignWorkers,requirement,catalog,card,definition,allCopies,shuffled,create,validate,activeOwner,mainEvents,consume,replenish,availability,bonusAmount,applyEffect,effects,companyDefinition,workerChoices,publicTransferSlots,revealExport};
+function previewBuilds(s,uid,builds,mode='discount'){
+ check(s.phase==='player'&&activeOwner(s)==='Capitalist'&&s.playerCards?.classes.Capitalist.hand.includes(uid)&&!s.playerCards.used&&!s.pendingPlayerCard,'設立カードを選択できる手番ではありません');
+ const a=availability(s,'Capitalist',uid);check(a.ready&&['industrialization','businessExpansion','investment'].includes(a.effect),'使用できる設立カードを選んでください');
+ check(Array.isArray(builds)&&builds.length<=(a.effect==='businessExpansion'?2:1),'設立する企業数が不正です');
+ check(new Set(builds.map(b=>b.companyId)).size===builds.length,'異なる企業を選んでください');
+ if(a.effect==='investment')check(['discount','search'].includes(mode),'設立方法が不正です');
+ let records=copy(s.records);for(const plan of builds)records=buildCompany(records,s.positions,plan,a.effect==='industrialization',a.effect==='investment'?mode:null);
+ return records;
+}
+const api={previewBuilds,assignWorkers,requirement,catalog,card,definition,allCopies,shuffled,create,validate,activeOwner,mainEvents,consume,replenish,availability,bonusAmount,applyEffect,effects,companyDefinition,workerChoices,publicTransferSlots,revealExport};
 root.PlayerCards=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);
