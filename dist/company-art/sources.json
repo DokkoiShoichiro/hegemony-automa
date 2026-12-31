@@ -1,0 +1,991 @@
+{
+  "sources": {
+    "capitalist": {
+      "file": "2-capitalist_company.pdf",
+      "sha256": "4692232f9fd4e8e607345eb41a30d06fcc525c8e12d6530b98bd04b310854738"
+    },
+    "middle": {
+      "file": "1-middle_company.pdf",
+      "sha256": "6340357947e1f3a6902c504c28a0822e2357a39be5752e43b7cae72878f67804"
+    },
+    "state": {
+      "file": "3-state_company.pdf",
+      "sha256": "ea5748cfacb002dd9d7101a979dec9c8433b9316d9dc014661404fcad87269cc"
+    }
+  },
+  "cards": {
+    "cc_fashion_company": {
+      "source": "capitalist",
+      "page": 1,
+      "file": "cc_fashion_company.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_car_manufacturer": {
+      "source": "capitalist",
+      "page": 2,
+      "file": "cc_car_manufacturer.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_electronics_auto": {
+      "source": "capitalist",
+      "page": 3,
+      "file": "cc_electronics_auto.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_shopping_mall_pool": {
+      "source": "capitalist",
+      "page": 4,
+      "file": "cc_shopping_mall_pool.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_hotel": {
+      "source": "capitalist",
+      "page": 5,
+      "file": "cc_hotel.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_stadium": {
+      "source": "capitalist",
+      "page": 6,
+      "file": "cc_stadium.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_shopping_mall_init": {
+      "source": "capitalist",
+      "page": 7,
+      "file": "cc_shopping_mall_init.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_vegetable_farm": {
+      "source": "capitalist",
+      "page": 8,
+      "file": "cc_vegetable_farm.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_fast_food": {
+      "source": "capitalist",
+      "page": 9,
+      "file": "cc_fast_food.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_grain_farm_auto": {
+      "source": "capitalist",
+      "page": 10,
+      "file": "cc_grain_farm_auto.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_fish_farm": {
+      "source": "capitalist",
+      "page": 11,
+      "file": "cc_fish_farm.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_dairy_farm_auto": {
+      "source": "capitalist",
+      "page": 12,
+      "file": "cc_dairy_farm_auto.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_supermarket_pool": {
+      "source": "capitalist",
+      "page": 13,
+      "file": "cc_supermarket_pool.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_supermarket_init": {
+      "source": "capitalist",
+      "page": 14,
+      "file": "cc_supermarket_init.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_medical_consortium": {
+      "source": "capitalist",
+      "page": 15,
+      "file": "cc_medical_consortium.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_pharmaceutical": {
+      "source": "capitalist",
+      "page": 16,
+      "file": "cc_pharmaceutical.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_clinic_init": {
+      "source": "capitalist",
+      "page": 17,
+      "file": "cc_clinic_init.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_hospital": {
+      "source": "capitalist",
+      "page": 18,
+      "file": "cc_hospital.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_clinic_pool": {
+      "source": "capitalist",
+      "page": 19,
+      "file": "cc_clinic_pool.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_tech_institute": {
+      "source": "capitalist",
+      "page": 20,
+      "file": "cc_tech_institute.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_college_pool": {
+      "source": "capitalist",
+      "page": 21,
+      "file": "cc_college_pool.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_university": {
+      "source": "capitalist",
+      "page": 22,
+      "file": "cc_university.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_vocational_school": {
+      "source": "capitalist",
+      "page": 23,
+      "file": "cc_vocational_school.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_college_init": {
+      "source": "capitalist",
+      "page": 24,
+      "file": "cc_college_init.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_tv_station": {
+      "source": "capitalist",
+      "page": 25,
+      "file": "cc_tv_station.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_publishing_house": {
+      "source": "capitalist",
+      "page": 26,
+      "file": "cc_publishing_house.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_radio_station": {
+      "source": "capitalist",
+      "page": 27,
+      "file": "cc_radio_station.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "cc_lobbying_firm": {
+      "source": "capitalist",
+      "page": 28,
+      "file": "cc_lobbying_firm.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_convenience_store_init": {
+      "source": "middle",
+      "page": 1,
+      "file": "mc_convenience_store_init.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_fast_food_restaurant": {
+      "source": "middle",
+      "page": 2,
+      "file": "mc_fast_food_restaurant.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_convenience_store_pool": {
+      "source": "middle",
+      "page": 3,
+      "file": "mc_convenience_store_pool.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_organic_farm": {
+      "source": "middle",
+      "page": 4,
+      "file": "mc_organic_farm.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_jewelry_store": {
+      "source": "middle",
+      "page": 5,
+      "file": "mc_jewelry_store.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_game_shop": {
+      "source": "middle",
+      "page": 6,
+      "file": "mc_game_shop.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_electronics_store": {
+      "source": "middle",
+      "page": 7,
+      "file": "mc_electronics_store.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_pharmacy": {
+      "source": "middle",
+      "page": 8,
+      "file": "mc_pharmacy.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_doctors_office": {
+      "source": "middle",
+      "page": 9,
+      "file": "mc_doctors_office.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_medical_lab": {
+      "source": "middle",
+      "page": 10,
+      "file": "mc_medical_lab.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_training_center": {
+      "source": "middle",
+      "page": 11,
+      "file": "mc_training_center.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_tutoring_agency": {
+      "source": "middle",
+      "page": 12,
+      "file": "mc_tutoring_agency.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_private_school": {
+      "source": "middle",
+      "page": 13,
+      "file": "mc_private_school.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_ad_agency": {
+      "source": "middle",
+      "page": 14,
+      "file": "mc_ad_agency.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_local_newspaper": {
+      "source": "middle",
+      "page": 15,
+      "file": "mc_local_newspaper.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_local_radio_station": {
+      "source": "middle",
+      "page": 16,
+      "file": "mc_local_radio_station.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "state_public_university_init": {
+      "source": "state",
+      "page": 1,
+      "file": "state_public_university_init.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "state_public_university_pool": {
+      "source": "state",
+      "page": 2,
+      "file": "state_public_university_pool.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "state_technical_university": {
+      "source": "state",
+      "page": 3,
+      "file": "state_technical_university.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "state_local_tv_init": {
+      "source": "state",
+      "page": 4,
+      "file": "state_local_tv_init.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "state_local_tv_pool": {
+      "source": "state",
+      "page": 5,
+      "file": "state_local_tv_pool.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "state_national_broadcaster": {
+      "source": "state",
+      "page": 6,
+      "file": "state_national_broadcaster.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "state_public_hospital_init": {
+      "source": "state",
+      "page": 7,
+      "file": "state_public_hospital_init.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "state_public_hospital_pool": {
+      "source": "state",
+      "page": 8,
+      "file": "state_public_hospital_pool.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "state_university_hospital": {
+      "source": "state",
+      "page": 9,
+      "file": "state_university_hospital.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ]
+    },
+    "mc_doctors_office_init": {
+      "source": "middle",
+      "page": 9,
+      "file": "mc_doctors_office.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ],
+      "aliasOf": "mc_doctors_office"
+    },
+    "state_technical_university_init3": {
+      "source": "state",
+      "page": 3,
+      "file": "state_technical_university.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ],
+      "aliasOf": "state_technical_university"
+    },
+    "state_national_broadcaster_init3": {
+      "source": "state",
+      "page": 6,
+      "file": "state_national_broadcaster.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ],
+      "aliasOf": "state_national_broadcaster"
+    },
+    "state_university_hospital_init3": {
+      "source": "state",
+      "page": 9,
+      "file": "state_university_hospital.webp",
+      "crop": [
+        0.025,
+        0.025,
+        0.975,
+        0.475
+      ],
+      "excludedPrice": [
+        0.65,
+        0.025,
+        0.975,
+        0.17
+      ],
+      "aliasOf": "state_university_hospital"
+    }
+  }
+}

@@ -1,0 +1,160 @@
+/* Company faces follow the supplied physical cards; values remain live DOM. */
+.company-card-face {
+  --company-body: #607823;
+  --company-band: #4e641c;
+  --company-text: #fff8e9;
+  width: 100%;
+  aspect-ratio: .68;
+  display: grid;
+  grid-template-rows: 43% 12% 29% 12% 4%;
+  overflow: hidden;
+  border-radius: 7px;
+  border: 1px solid #e2d4a2aa;
+  background: var(--company-body);
+  color: var(--company-text);
+  box-shadow: 1px 3px 6px #0006, inset 0 0 0 2px #fff2;
+  container-type: inline-size;
+  text-align: center;
+  isolation: isolate;
+}
+.company-card-face[data-industry=Luxury] { --company-body:#007aa5; --company-band:#005c82; }
+.company-card-face[data-industry=Health] { --company-body:#b92839; --company-band:#8f162b; }
+.company-card-face[data-industry=Education] { --company-body:#c98212; --company-band:#865400; }
+.company-card-face[data-industry=Media] { --company-body:#7b2b89; --company-band:#5c1d69; }
+.company-card-face > * { min-width:0; min-height:0; }
+.company-photo { position:relative; overflow:hidden; background:#242d31; }
+.company-photo img { display:block; width:100%; height:100%; object-fit:cover; }
+.company-photo:after { content:''; position:absolute; inset:50% 0 0; background:linear-gradient(transparent,#0003); pointer-events:none; }
+.company-photo-fallback { display:grid; place-items:center; height:100%; font-size:34cqi; color:#b2c8a1; background:linear-gradient(150deg,#334f3d,#162d28); }
+.company-cost { position:absolute; right:5%; top:7%; display:flex; align-items:center; gap:2cqi; padding:3cqi 5cqi; border-radius:4cqi; background:#006d9f; color:white; font-size:clamp(10px,11cqi,30px); font-weight:800; box-shadow:0 1px 3px #0004; }
+.company-card-face[data-company-role=Middle] .company-cost { background:#34383e; }
+.company-card-face[data-company-role=State] .company-cost { background:#c9850e; color:#161710; }
+.company-cost .game-symbol { width:8cqi!important; height:12cqi!important; }
+.company-initial { position:absolute; bottom:5%; left:5%; z-index:1; border:1px solid #e4e2d5aa; border-radius:3px; padding:1px 4px; background:#1b263ac9; color:white; font-size:clamp(7px,5cqi,12px); }
+.company-card-face .table-company-title, #soloStage .company-card-face .table-company-title {
+  display:flex; justify-content:center; align-items:center; padding:2cqi 3cqi!important; margin:0; background:var(--company-band); color:#fff; border-bottom:1px solid #e0bd59bb;
+}
+.company-card-face .table-company-title strong, #soloStage .company-card-face .table-company-title strong {
+  font-size:clamp(8px,7.2cqi,23px)!important; line-height:1.2; white-space:normal; overflow:hidden; text-overflow:clip; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+}
+.company-card-panel { display:grid; grid-template-columns:62% 38%; align-items:center; padding:2cqi; background:linear-gradient(125deg,#ffffff0a,transparent); }
+.company-card-face .table-workers, #soloStage .company-card-face .table-workers { display:flex; gap:1cqi!important; align-items:center; justify-content:center; padding:0!important; margin:0; }
+.company-worker-position { min-width:0; display:flex; flex-direction:column; align-items:center; gap:1cqi; }
+.company-worker-position > small { font-size:clamp(6px,4.3cqi,12px); white-space:nowrap; color:#fff0cc; line-height:1.1; }
+.company-card-face .table-worker, #soloStage .company-card-face .table-worker { display:flex; align-items:center; justify-content:center; width:17cqi!important; height:25cqi!important; border:0!important; border-radius:2cqi; padding:0; background:transparent!important; position:relative; }
+.company-person { display:inline-flex; align-items:center; justify-content:center; color:#e9e4d6; width:16cqi; height:24cqi; }
+.company-person svg { width:100%; height:100%; fill:currentColor; filter:drop-shadow(1px 1px 0 #0002); }
+.company-person.skill-Green { color:#b1d237; }
+.company-person.skill-Blue { color:#8fd2ed; }
+.company-person.skill-White { color:#ffffff; }
+.company-person.skill-Orange { color:#ffe05a; }
+.company-person.skill-Purple { color:#db95e7; }
+.company-card-face .table-worker.vacant .company-person { opacity:.5; }
+.company-card-face .table-worker.committed { background:#0002!important; box-shadow:inset 0 0 0 1px #fff6; }
+.company-card-face .table-worker i, #soloStage .company-card-face .table-worker i { position:absolute; right:0; bottom:-1cqi; color:#fff; font-size:5cqi; text-shadow:1px 1px #111; }
+.company-card-face .table-automated { font-size:25cqi; color:#f5e5b9; }
+.company-card-output { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3cqi; }
+.company-card-output > strong { display:flex; align-items:center; gap:2cqi; font-size:clamp(16px,19cqi,58px); line-height:1; color:#fff; }
+.company-card-output > strong .game-symbol { width:15cqi!important; height:20cqi!important; }
+.company-card-bonus { display:flex; align-items:center; justify-content:center; gap:1cqi; min-height:8cqi; font-size:clamp(7px,6.3cqi,18px); white-space:nowrap; color:#ffeed6; }
+.company-card-bonus .company-person { width:7cqi; height:10cqi; }
+.company-wage-track { display:flex; justify-content:space-evenly; gap:2cqi; align-items:center; padding:1cqi 4cqi; }
+.company-wage-track > span { position:relative; display:flex; align-items:center; justify-content:center; gap:1.5cqi; border:1px solid transparent; border-radius:2cqi; padding:2cqi 1cqi; min-width:0; flex:1; color:#fff; }
+.company-wage-track > span.current { border-color:#fff8dc; background:#0002; box-shadow:0 0 0 1px #0002; }
+.company-wage-track i { width:7cqi; height:8cqi; flex-shrink:0; display:block; border-radius:1cqi; background:#086caf; box-shadow:inset -1px -1px 1px #0005; }
+.company-wage-track [data-company-wage=L3] i { background:#df1835; }
+.company-wage-track [data-company-wage=L2] i { background:#ffbc16; }
+.company-wage-track b { font-size:clamp(9px,8cqi,24px); font-variant-numeric:tabular-nums; }
+.company-wage-track .game-symbol { width:5cqi!important; height:8cqi!important; flex-shrink:0; }
+.company-wage-track small { display:none; }
+.company-wage-track .company-no-wage { font-size:clamp(7px,5.2cqi,15px); color:#fff0d6; }
+.company-card-face .table-company-base, #soloStage .company-card-face .table-company-base { margin:0; padding:0 4cqi!important; display:flex; align-items:center; justify-content:space-between; color:#fff4dc; background:#0001; font-size:clamp(6px,4cqi,11px)!important; line-height:1; }
+#soloStage .table-company { background:transparent; border:0; box-shadow:none; border-radius:7px; }
+#soloStage .table-company.stopped { filter:none; }
+#soloStage .table-company.stopped .company-photo img { filter:saturate(.7) brightness(.82); }
+#soloStage .intel-company-info { top:4px!important; left:4px; right:auto!important; width:21px; height:21px; min-height:21px; border-radius:4px; background:#172333c9; }
+#soloStage .table-market button { display:block; padding:0!important; margin:0!important; min-height:0; background:transparent; border:0; color:white; box-shadow:none; }
+#soloStage .table-market button:disabled { opacity:.85; }
+#soloStage .table-market button[aria-pressed=true] { outline:2px solid #1bc6ff; outline-offset:3px; border-radius:7px; }
+#soloStage .table-market .company-card-face .company-cost { font-size:clamp(10px,11cqi,30px); }
+#soloStage .table-market .company-card-face .company-initial { font-size:clamp(7px,5cqi,12px); }
+#soloStage .table-market .company-card-face .company-worker-position > small { font-size:clamp(6px,4.3cqi,12px); }
+#soloStage .table-market .company-card-face .company-card-output > strong { font-size:clamp(16px,19cqi,58px); }
+#soloStage .table-market .company-card-face .company-card-bonus { font-size:clamp(7px,6.3cqi,18px); }
+#soloStage:not(.stage-targets):not([data-mode=action]) #soloTabletop { grid-template-columns:minmax(0,.44fr) minmax(0,.56fr); grid-template-areas:'score score' 'policies policies' 'public enterprises' 'middle stock' 'deals market'; align-content:start; }
+#soloStage:not(.stage-targets):not([data-mode=action]) .table-public { align-self:start; padding:5px; }
+#soloStage:not(.stage-targets):not([data-mode=action]) .table-public > div { grid-template-columns:repeat(3,minmax(0,112px)); justify-content:space-between; }
+#soloStage:not(.stage-targets):not([data-mode=action]) .table-enterprises { grid-template-columns:repeat(4,minmax(0,126px)); justify-content:space-between; align-self:start; padding:5px; }
+#soloStage:not(.stage-targets):not([data-mode=action]) .table-market > div { grid-template-columns:repeat(4,minmax(0,104px)); justify-content:space-between; }
+#soloStage:not(.stage-targets):not([data-mode=action]) .table-middle { min-height:64px; align-items:center; gap:18px; }
+#soloStage[data-mode=build] .table-market > div { grid-template-columns:repeat(4,minmax(0,1fr)); }
+#soloStage[data-mode=companies] .table-enterprises { grid-template-columns:repeat(3,minmax(0,130px)); justify-content:center; }
+#soloStage[data-mode=companies] .table-public > div { grid-template-columns:repeat(3,minmax(0,130px)); }
+.company-draft-photo { height:100px; overflow:hidden; margin:-8px -8px 8px; border-radius:6px 6px 0 0; }
+.company-draft-photo img { width:100%; height:100%; object-fit:cover; }
+#soloStage .table-draft-company { background:#e8dfc5; border-top:5px solid var(--industry-food); }
+#soloStage .table-draft-company[data-industry=Luxury] { border-top-color:#0099c6; }
+#soloStage .table-draft-company[data-industry=Health] { border-top-color:#b72a40; }
+#soloStage .table-draft-company[data-industry=Education] { border-top-color:#e7a01e; }
+#soloStage .table-draft-company[data-industry=Media] { border-top-color:#a54fb2; }
+#tableInfoDialog .company-card-collection { grid-template-columns:repeat(4,minmax(0,1fr)); align-items:start; }
+#tableInfoDialog .company-card-collection article { padding:0; border:0; background:none; text-align:center; }
+.company-select-card { display:block; width:100%; padding:0!important; border:0!important; background:none!important; margin:0!important; color:white; cursor:pointer; }
+.company-card-collection article > small { display:block; padding:7px 3px; min-height:32px; font-size:.62rem; }
+.company-reference { display:grid; grid-template-columns:minmax(220px,300px) minmax(0,1fr); gap:28px; align-items:start; }
+.company-reference-card { width:100%; }
+.company-reference-notes h3 { margin-top:0; }
+.company-reference-facts { margin:20px 0; }
+.company-reference-facts > div { display:flex; gap:12px; justify-content:space-between; padding:9px 0; border-bottom:1px solid #62758d66; }
+.company-reference-facts dd { margin:0; }
+.company-art-source { font-size:.65rem; color:#aab7c5; margin-top:24px; }
+.company-card-grid:has(.paper-company) { grid-template-columns:repeat(auto-fill,minmax(155px,1fr)); align-items:start; }
+.company-card-grid .paper-company { width:100%; max-width:220px; padding:0; background:none; border:0; margin:0; }
+.company-card-grid .paper-company .table-company-title { background:var(--company-band); color:#fff; }
+@media(max-width:899px) {
+  #soloStage:not(.stage-targets):not([data-mode=action]) #soloTabletop { grid-template-columns:minmax(0,1fr); grid-template-areas:'score' 'policies' 'public' 'enterprises' 'middle' 'market' 'deals' 'stock' 'pool'; }
+  #soloStage:not(.stage-targets):not([data-mode=action]) .table-public > div { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #soloStage:not(.stage-targets):not([data-mode=action]) .table-enterprises { display:grid; grid-auto-flow:column; grid-template-columns:none; grid-auto-columns:118px; justify-content:start; gap:9px; overflow-x:auto; padding:6px; }
+  #soloStage:not(.stage-targets):not([data-mode=action]) .table-market > div { display:grid; grid-auto-flow:column; grid-template-columns:none; grid-auto-columns:118px; overflow-x:auto; gap:9px; padding:4px; justify-content:start; }
+  #soloStage[data-mode=build] .table-market > div { grid-template-columns:repeat(2,minmax(0,145px)); justify-content:center; }
+  #soloStage[data-mode=companies] .table-enterprises { grid-template-columns:repeat(2,minmax(0,150px)); justify-content:center; }
+  #soloStage[data-mode=companies] .table-public > div { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #tableInfoDialog .company-card-collection { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .company-reference { grid-template-columns:minmax(0,1fr); gap:20px; }
+  .company-reference-card { max-width:290px; margin:0 auto; }
+  .company-draft-photo { height:90px; }
+}
+.company-card-output [data-company-output], #soloStage .company-card-face .company-card-output [data-company-output] { font-size:inherit!important; }
+
+@media(min-width:900px) {
+  #soloStage:not(.stage-targets):not([data-mode=action]) #tableDealCards { align-self:start; }
+  #soloStage:not(.stage-targets):not([data-mode=action]) .table-pool { grid-area:deals; align-self:end; }
+}
+.company-card-face .company-employee-bonus {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  line-height: 1;
+}
+.company-card-bonus .game-symbol {
+  width: 7cqi!important;
+  height: 9cqi!important;
+}
+#soloStage[data-mode=build] .table-enterprises { grid-template-columns:repeat(2,minmax(0,115px)); justify-content:start; }
+.company-planned-label { position:absolute; top:4px; left:4px; padding:3px 6px; border-radius:4px; color:white; background:#035c81; font-size:.65rem; }
+.company-unknown-worker { font-size:16cqi; font-weight:700; color:#fff0c9; }
+.company-cost {
+  top:0;
+  right:0;
+  width:36%;
+  height:35%;
+  padding:0;
+  justify-content:center;
+  border-radius:0 0 0 4cqi;
+}
+.company-photo img { user-select:none; -webkit-user-drag:none; }
+.company-draft-photo { position:relative; }
+.company-draft-cost { position:absolute; right:0; top:0; width:36%; height:35%; display:flex; align-items:center; justify-content:center; gap:4px; background:#006d9f; color:#fff; border-radius:0 0 0 6px; font-size:1rem; font-weight:700; }
+.company-draft-cost .game-symbol { width:14px; height:20px; }
