@@ -976,3 +976,16 @@
 .intel-bag-cube[data-vote-owner=Middle] {
   background: var(--class-middle);
 }
+
+/* Currency stays a compact unit beside its number, including on phones. */
+#soloIntel .game-money > .game-symbol-vardis {
+  width:.85em!important;
+  height:1.05em!important;
+  margin:0 .03em;
+  padding:0;
+}
+.intel-dialog-body .game-money > .game-symbol-vardis {
+  width:.85em;
+  height:1.05em;
+  margin:0 .03em;
+}
