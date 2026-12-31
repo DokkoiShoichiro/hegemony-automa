@@ -161,3 +161,72 @@
 
 .company-current-output { display:flex; align-items:center; gap:2cqi; white-space:nowrap; }
 .company-card-bonus.applied { color:#fff; text-shadow:0 0 3px #fff6; }
+
+/* Flat card printing stays underneath the thick, movable wooden pieces. */
+.worker-meeple {
+  --meeple-front:#ddd7c8;
+  --meeple-edge:#827867;
+  display:inline-flex;
+  width:34px;
+  height:34px;
+  flex:none;
+  vertical-align:middle;
+  pointer-events:none;
+}
+.worker-meeple.skill-Green { --meeple-front:#8cbe43; --meeple-edge:#3b621c; }
+.worker-meeple.skill-Blue { --meeple-front:#42b7e5; --meeple-edge:#125778; }
+.worker-meeple.skill-White { --meeple-front:#faf7e8; --meeple-edge:#9e9889; }
+.worker-meeple.skill-Orange { --meeple-front:#f4ca46; --meeple-edge:#9a6d12; }
+.worker-meeple.skill-Purple { --meeple-front:#c77dd6; --meeple-edge:#713c80; }
+.worker-meeple > svg { width:100%; height:100%; overflow:visible; }
+.meeple-shadow { fill:#0008; }
+.meeple-depth { fill:var(--meeple-edge); stroke:#0004; stroke-width:1.2; stroke-linejoin:round; }
+.meeple-front { fill:var(--meeple-front); stroke:var(--meeple-edge); stroke-width:1; stroke-linejoin:round; }
+.meeple-rim { fill:none; stroke:#fff8; stroke-width:1.3; stroke-linejoin:round; }
+.company-worker-slot-print { position:absolute; inset:0; display:grid; place-items:center; opacity:.42; pointer-events:none; }
+.company-worker-slot-print svg { filter:none; }
+.company-worker-slot.occupied .company-worker-slot-print { opacity:.12; }
+.company-card-face .company-worker-slot, #soloStage .company-card-face .company-worker-slot {
+  width:19cqi!important;
+  height:27cqi!important;
+  border:1px dashed #fff5!important;
+  border-radius:3cqi;
+  background:#0001!important;
+  box-shadow:none;
+  overflow:visible;
+}
+.company-card-face .company-worker-slot.occupied, #soloStage .company-card-face .company-worker-slot.occupied {
+  border-style:solid!important;
+  border-color:#fff2!important;
+  background:#0002!important;
+  box-shadow:inset 0 1px 3px #0002;
+}
+.company-worker-slot > .worker-meeple { position:relative; z-index:1; }
+.company-card-face .worker-meeple { width:28cqi; height:28cqi; }
+.company-worker-slot .company-unknown-worker { position:relative; z-index:1; color:#fff; }
+.company-card-face .company-worker-slot.vacant .company-person { opacity:1; }
+#soloStage #tableWorkerPool .worker-meeple { width:26px; height:26px; }
+#soloStage #tableWorkerPool > span { padding:2px 5px; gap:2px; }
+.table-draft-slots .company-worker-position { gap:5px; }
+.table-draft-slots .company-worker-slot {
+  display:grid;
+  place-items:center;
+  position:relative;
+  width:40px;
+  height:46px;
+  border:1px dashed #687381;
+  border-radius:5px;
+  background:#00000008;
+}
+.table-draft-slots .company-worker-slot-print .company-person { width:25px; height:36px; color:#646c77; }
+.table-draft-slots .company-worker-slot.occupied { border:1px solid #007da8; }
+.table-draft-slots .worker-meeple { width:49px; height:49px; }
+.table-draft-slots .company-worker-position > small { color:#444c59; font-size:.6rem; }
+.worker-piece-key { display:flex; align-items:center; gap:16px; margin-bottom:16px; padding:8px 10px; border-radius:6px; background:#0002; }
+.worker-piece-key > span { display:flex; flex-direction:column; align-items:center; gap:3px; }
+.worker-piece-key .company-person { width:22px; height:34px; opacity:.45; }
+.worker-piece-key .company-person svg { filter:none; }
+.worker-piece-key .worker-meeple { width:40px; height:34px; }
+.worker-piece-key small { font-size:.7rem; white-space:nowrap; color:#cbd4dd; }
+.intel-worker-requirement .company-person { width:22px; height:32px; }
+.table-staff-slots .worker-meeple { width:30px; height:30px; }
