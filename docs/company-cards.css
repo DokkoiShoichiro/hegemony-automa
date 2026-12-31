@@ -6,7 +6,7 @@
   width: 100%;
   aspect-ratio: .68;
   display: grid;
-  grid-template-rows: 43% 12% 29% 12% 4%;
+  grid-template-rows: 41% 12% 29% 12% 6%;
   overflow: hidden;
   border-radius: 7px;
   border: 1px solid #e2d4a2aa;
@@ -68,7 +68,7 @@
 .company-wage-track .game-symbol { width:5cqi!important; height:8cqi!important; flex-shrink:0; }
 .company-wage-track small { display:none; }
 .company-wage-track .company-no-wage { font-size:clamp(7px,5.2cqi,15px); color:#fff0d6; }
-.company-card-face .table-company-base, #soloStage .company-card-face .table-company-base { margin:0; padding:0 4cqi!important; display:flex; align-items:center; justify-content:space-between; color:#fff4dc; background:#0001; font-size:clamp(6px,4cqi,11px)!important; line-height:1; }
+.company-card-face .table-company-base, #soloStage .company-card-face .table-company-base { margin:0; padding:0 4cqi!important; display:flex; align-items:center; justify-content:space-between; color:#fff4dc; background:#0003; font-size:clamp(7px,5.5cqi,13px)!important; line-height:1; }
 #soloStage .table-company { background:transparent; border:0; box-shadow:none; border-radius:7px; }
 #soloStage .table-company.stopped { filter:none; }
 #soloStage .table-company.stopped .company-photo img { filter:saturate(.7) brightness(.82); }
@@ -158,3 +158,6 @@
 .company-draft-photo { position:relative; }
 .company-draft-cost { position:absolute; right:0; top:0; width:36%; height:35%; display:flex; align-items:center; justify-content:center; gap:4px; background:#006d9f; color:#fff; border-radius:0 0 0 6px; font-size:1rem; font-weight:700; }
 .company-draft-cost .game-symbol { width:14px; height:20px; }
+
+.company-current-output { display:flex; align-items:center; gap:2cqi; white-space:nowrap; }
+.company-card-bonus.applied { color:#fff; text-shadow:0 0 3px #fff6; }
