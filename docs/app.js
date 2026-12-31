@@ -88,6 +88,7 @@ function act(event){
  try{
   const navigate=turnNavigationEvents.has(event.type)&&!$('view-turn').hidden&&(event.type!=='freeAction'||state.phase==='end'),before=E.copy(state);
   let next=E.reduce(state,event);
+  if(E.isSolo(next))globalThis.AutomaReport?.capture(before,next);
   soloIssue='';
   // Keep a single undo point for drawing the card and all determinate checks.
   if(next.phase==='checks'&&['start','drawCard','card','check'].includes(event.type))next=E.reduce(next,{type:'checkAll'});
@@ -181,7 +182,7 @@ function render(){
  globalThis.MiddleClassUi?.decorate(state);applyPlayerFreeLocks();
  renderSoloStatus();
  renderSoloWorkspace();
- globalThis.Tabletop?.render(state,act,render);if(E.isSolo(state))globalThis.TablePlay?.result(state,history.at(-1));globalThis.TableStage?.render(state,history.at(-1));
+ globalThis.Tabletop?.render(state,act,render);if(E.isSolo(state))globalThis.TablePlay?.result(state,history.at(-1));globalThis.TableStage?.render(state,history.at(-1));globalThis.AutomaReportUi?.render(state,history);
  document.querySelectorAll('#flow > .source').forEach(p=>{const d=document.createElement('details');d.className='rule-detail';const summary=document.createElement('summary');summary.textContent='出典を確認';p.before(d);d.append(summary,p);});
 }
 function resumeSolo(){

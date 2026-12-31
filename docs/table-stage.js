@@ -38,13 +38,14 @@ function layout(){
 }
 function schedule(){if(queued||!scene)return;queued=true;queueMicrotask(layout);}
 function openMenu(){
- if(menu||!scene)return;menu=document.createElement('dialog');menu.id='soloSceneMenu';menu.setAttribute('aria-label','ゲームメニュー');menu.innerHTML='<button type="button" class="scene-menu-close" aria-label="閉じる">×</button><h2>HEGEMONY</h2><div class="scene-menu-buttons"><button data-scene-menu="board">盤面・政策</button><button data-scene-menu="history">履歴</button><button data-scene-menu="display">表示設定</button><button data-scene-menu="save">保存・読込</button><button data-scene-menu="records">記録・補正</button><button data-scene-menu="new">新しいゲーム</button></div><div id="sceneMenuContent"></div>';document.body.append(menu);menu.querySelector('.scene-menu-close').onclick=closeMenu;menu.addEventListener('cancel',e=>{e.preventDefault();closeMenu();});
+ if(menu||!scene)return;menu=document.createElement('dialog');menu.id='soloSceneMenu';menu.setAttribute('aria-label','ゲームメニュー');menu.innerHTML='<button type="button" class="scene-menu-close" aria-label="閉じる">×</button><h2>HEGEMONY</h2><div class="scene-menu-buttons"><button data-scene-menu="board">盤面・政策</button><button data-scene-menu="automa">オートマの手番</button><button data-scene-menu="history">履歴</button><button data-scene-menu="display">表示設定</button><button data-scene-menu="save">保存・読込</button><button data-scene-menu="records">記録・補正</button><button data-scene-menu="new">新しいゲーム</button></div><div id="sceneMenuContent"></div>';document.body.append(menu);menu.querySelector('.scene-menu-close').onclick=closeMenu;menu.addEventListener('cancel',e=>{e.preventDefault();closeMenu();});
  for(const b of menu.querySelectorAll('[data-scene-menu]'))b.onclick=()=>{
   for(const item of menuLifted)restore(item);menuLifted=[];const content=$('sceneMenuContent');content.replaceChildren();
   const kind=b.dataset.sceneMenu;
   if(kind==='board'){closeMenu();$('soloOpenBoard')?.onclick?.();}
   else if(kind==='new'){closeMenu();$('newGame')?.click();}
   else if(kind==='records'){closeMenu();recordsOpen=true;document.body.classList.add('solo-records-open');$('tab-policy')?.click();$('soloStageBack').hidden=false;$('soloStageBack').focus({preventScroll:true});}
+  else if(kind==='automa'){closeMenu();root.AutomaReportUi?.open();}
   else if(kind==='history'){const list=$('history')?.cloneNode(true);if(list){list.removeAttribute('id');content.append(list);}else content.textContent='履歴はありません';}
   else if(kind==='display'){const section=$('soloDisplaySettings');move(section,content,menuLifted);if(section?.querySelector('details'))section.querySelector('details').open=true;}
   else if(kind==='save'){content.innerHTML='<div class="scene-menu-buttons"><button id="sceneExport">JSONを保存</button><button id="sceneImport">JSONを読み込む</button></div>';$('sceneExport').onclick=()=>$('export').click();$('sceneImport').onclick=()=>$('import').click();}

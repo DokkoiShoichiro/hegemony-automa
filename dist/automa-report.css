@@ -1,0 +1,63 @@
+#soloStage .table-score.automa-score { display:block; }
+.automa-score-row { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.automa-turn-strip { margin-top:8px; padding:9px 10px; border:1px solid #a74a5b; border-left:4px solid #e9788f; border-radius:7px; background:#392730; color:#f8e9eb; text-align:left; }
+#soloStage .automa-turn-strip header { display:flex; align-items:center; gap:8px; max-width:none; margin:0; padding:0; border:0; background:none; }
+.automa-actor { font-size:.65rem; color:#f4a0ad; }
+.automa-turn-strip header strong { font-size:.85rem; }
+.automa-turn-strip header small { margin-left:auto; font-size:.6rem; color:#d2aeb7; }
+#soloStage .automa-turn-strip header button { min-height:28px; padding:3px 7px; font-size:.65rem; background:#51313f; border:1px solid #a36778; color:#fff1f5; }
+.automa-brief,.automa-free-brief { display:flex; align-items:center; flex-wrap:wrap; gap:5px 9px; margin-top:5px; font-size:.72rem; }
+.automa-chip { display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px; padding:2px 5px; border-radius:4px; background:#0002; }
+.automa-free-brief { color:#e2c2ca; font-size:.65rem; }
+.automa-free-brief>span { display:inline-flex; align-items:center; gap:2px; }
+.automa-turn-strip .game-symbol { width:15px; height:15px; padding:0; }
+.automa-turn-strip .game-money>.game-symbol-vardis { width:.85em; height:1.05em; }
+.automa-worker-pieces { display:inline-flex; gap:0; }
+.automa-worker-pieces .worker-meeple { width:23px; height:23px; }
+.automa-vote-cube { display:inline-block; width:13px; height:13px; background:var(--class-working); border-radius:2px; box-shadow:inset -2px -2px #0003; }
+#soloStage:not([data-mode=idle]) .automa-turn-strip:not([data-voting=true]) { display:none; }
+#automaReportDialog { width:min(930px,calc(100vw - 24px)); max-height:90dvh; padding:0; border:1px solid #84626d; border-radius:12px; background:#222c39; color:#edf2f8; }
+#automaReportDialog::backdrop { background:#070c15bc; backdrop-filter:blur(3px); }
+.automa-journal-header { display:flex; align-items:center; justify-content:space-between; max-width:none; padding:16px; border-bottom:1px solid #526071; }
+.automa-journal-header h2 { margin:0; font-size:1.1rem; }
+.automa-journal-close { min-width:40px; min-height:40px; padding:5px; background:#3f3845; color:#fff; font-size:1.3rem; }
+.automa-journal-layout { display:grid; grid-template-columns:180px minmax(0,1fr); }
+.automa-journal-turns { display:flex; flex-direction:column; gap:6px; padding:12px; margin:0; max-height:69dvh; overflow:auto; background:#18232e; }
+.automa-journal-turns button { display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:9px; min-height:52px; background:#2d3b4d; color:#edf2f8; border:1px solid #4c5b70; text-align:left; }
+.automa-journal-turns button[aria-pressed=true] { border-color:#f094a6; background:#533645; }
+.automa-journal-turns small { font-size:.6rem; color:#c9b8c4; }
+.automa-journal-turns strong { font-size:.72rem; }
+.automa-journal-body { max-height:69dvh; overflow:auto; padding:16px; min-width:0; }
+.automa-journal-turn { display:flex; align-items:center; flex-wrap:wrap; gap:10px; font-size:.75rem; margin-bottom:12px; color:#f3a2b3; }
+.automa-event { padding:12px 0; border-bottom:1px solid #455062; }
+.automa-event h3 { display:flex; align-items:center; gap:5px; font-size:.95rem; margin:0 0 9px; }
+.automa-detail-rows { display:grid; gap:7px; font-size:.85rem; }
+.automa-detail-rows>div { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+.automa-detail-rows button { padding:5px 7px; min-height:32px; color:#e7f3ff; background:#35465d; border:1px solid #69819c; font-size:.8rem; }
+.automa-detail-rows .worker-meeple { width:32px; height:32px; }
+.automa-value-changes { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }
+.automa-value-changes>span { display:flex; flex-direction:column; gap:4px; padding:7px 9px; min-width:85px; background:#15202d; border-radius:5px; }
+.automa-value-changes small { font-size:.62rem; color:#aebfd2; }
+.automa-value-changes b { display:flex; align-items:center; gap:4px; font-size:.9rem; }
+.automa-value-changes .game-symbol { width:18px; height:18px; }
+.automa-event p,.automa-reason p,.automa-report-note { font-size:.78rem; color:#c7d2e2; }
+.automa-reason,.automa-system { margin-top:16px; padding:10px; border:1px solid #4c5a6e; border-radius:6px; font-size:.8rem; }
+.automa-reason summary,.automa-system summary { margin:0; }
+.automa-strike { color:#ff9bab; }
+@media(max-width:650px) {
+ .automa-turn-strip { padding:6px; margin-top:6px; }
+ #soloStage .automa-turn-strip header { flex-wrap:wrap; gap:4px 6px; }
+ .automa-turn-strip header strong { font-size:.75rem; }
+ .automa-turn-strip header small { font-size:.55rem; }
+ #soloStage .automa-turn-strip header button { margin-left:auto; min-height:26px; font-size:.6rem; }
+ .automa-brief { font-size:.66rem; gap:3px 5px; }
+ .automa-free-brief { font-size:.6rem; }
+ .automa-journal-layout { display:block; }
+ .automa-journal-turns { flex-direction:row; flex-wrap:nowrap; max-height:90px; padding:8px; }
+ .automa-journal-turns button { flex:0 0 140px; }
+ .automa-journal-body { max-height:calc(90dvh - 165px); padding:12px; }
+ .automa-score-row { gap:5px; }
+}
+
+.automa-value-changes .worker-meeple { width:26px; height:26px; }
+body:not([data-automa-highlight=off]) #soloStage[data-mode=idle] .table-company.automa-affected { outline:2px solid #e9788f; outline-offset:2px; }

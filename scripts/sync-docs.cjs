@@ -4,7 +4,7 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const source=path.join(root,'dist');
 const target=path.join(root,'docs');
-const files=['currency-ui.js','save-codec.js','company-art.js','company-cards.js','company-cards.css','solo-info.js','table-info.js','table-info.css','table-stage.js','table-stage.css','table-play.js','table-trade.js','table-deals.js','table-exports.js','table-politics.js','tabletop.js','state-data.js','state.js','state-ui.js','middle-ai-cards.js','middle-automa.js','middle-automa-ui.js','actions-ui.js','assignment-ui.js','middle-cards.js','middle-cards-ui.js','middle.js','middle-ui.js','action-card-data.js','player-cards.js','player-cards-ui.js','index.html','app.js','boards.js','capitalist.js','companies.js','engine.js','judge.js','style.css'];
+const files=['automa-report.js','automa-report-ui.js','automa-report.css','currency-ui.js','save-codec.js','company-art.js','company-cards.js','company-cards.css','solo-info.js','table-info.js','table-info.css','table-stage.js','table-stage.css','table-play.js','table-trade.js','table-deals.js','table-exports.js','table-politics.js','tabletop.js','state-data.js','state.js','state-ui.js','middle-ai-cards.js','middle-automa.js','middle-automa-ui.js','actions-ui.js','assignment-ui.js','middle-cards.js','middle-cards-ui.js','middle.js','middle-ui.js','action-card-data.js','player-cards.js','player-cards-ui.js','index.html','app.js','boards.js','capitalist.js','companies.js','engine.js','judge.js','style.css'];
 for(const file of fs.readdirSync(path.join(source,'company-art')).sort())files.push('company-art/'+file);
 const check=process.argv.includes('--check');
 const differences=[];

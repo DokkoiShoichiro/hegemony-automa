@@ -482,6 +482,7 @@ function advanceSolo(state,{random=Math.random,limit=256}={}){
   for(let i=0;i<limit;i++){
    const event=nextSoloEvent(s,random);if(!event)return {state:s,events,issue:null};
    const next=reduce(s,{...event,automatic:true});
+   root.AutomaReport?.capture(s,next);
    requireThat(next.phase!==s.phase||next.index!==s.index||next.log.length>s.log.length,'自動進行が停止しました');
    s=next;events.push(copy(s.log.at(-1)));
   }
