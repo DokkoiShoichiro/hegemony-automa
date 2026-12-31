@@ -6,7 +6,7 @@ const restore=([node,marker])=>{if(marker.isConnected)marker.replaceWith(node);}
 function move(node,to,list){if(!node)return;const marker=document.createComment('game scene home');node.before(marker);list.push([node,marker]);to.append(node);}
 function closeMenu(){if(!menu)return;for(const item of menuLifted)restore(item);menuLifted=[];menu.close();menu.remove();menu=null;$('soloStageMenu')?.focus({preventScroll:true});}
 function close(){
- closeMenu();observed?.disconnect();observed=null;if(resize)removeEventListener('resize',resize);resize=null;queued=false;
+ root.TableInfo?.close();closeMenu();observed?.disconnect();observed=null;if(resize)removeEventListener('resize',resize);resize=null;queued=false;
  if(!scene)return;
  positions=capture();if(poolHome){restore(poolHome);poolHome=null;}if(footer){restore(footer);footer=null;}
  for(const item of scene.lifted)restore(item);
@@ -55,7 +55,7 @@ function render(s,before){
  if(!root.WCA.isSolo(s)){recordsOpen=false;lastStamp=null;return;}
  const table=$('soloTabletop'),hand=$('playerHand'),dock=$('soloDock');if(!table||!hand||!dock)return;
  const node=document.createElement('section');node.id='soloStage';node.setAttribute('aria-label','ヘゲモニーのゲーム画面');node.dataset.mode='idle';node.dataset.focus='board';
- node.innerHTML=`<header class="solo-stage-top"><span class="solo-stage-brand">HEGEMONY <small>SOLO</small></span><span class="solo-stage-round" aria-label="ラウンド${s.round} 手番${s.turn}">${s.round}<small>/5</small><span> · ${s.turn}手番</span></span><div id="soloStageToolbar"></div><button type="button" id="soloStageMenu" aria-label="ゲームメニュー">☰</button></header><nav id="soloStageFocus" aria-label="選択する場所" hidden><button type="button" data-stage-focus="board" aria-controls="soloTabletop">盤面</button><button type="button" data-stage-focus="action" aria-controls="tablePlayZone">選択内容</button></nav><div id="soloStageBoard" class="solo-stage-board" role="region" aria-label="盤面"></div><aside id="soloStageRail"><div id="soloStageResources"></div><div id="soloStageFeedback" aria-live="polite"></div></aside><div id="soloStageHand" class="solo-stage-hand" aria-label="手札"></div><div id="soloStageConfirm" hidden></div><button type="button" id="soloStageBack" hidden>ゲームに戻る</button><div id="soloStageMotion" aria-hidden="true"></div>`;
+ node.innerHTML=`<header class="solo-stage-top"><span class="solo-stage-brand">HEGEMONY <small>SOLO</small></span><span class="solo-stage-round" aria-label="ラウンド${s.round} 手番${s.turn}">${s.round}<small>/5</small><span> · ${s.turn}/5手番</span></span><div id="soloStageToolbar"></div><button type="button" id="soloStageMenu" aria-label="ゲームメニュー">☰</button></header><nav id="soloStageFocus" aria-label="選択する場所" hidden><button type="button" data-stage-focus="board" aria-controls="soloTabletop">盤面</button><button type="button" data-stage-focus="action" aria-controls="tablePlayZone">選択内容</button></nav><div id="soloStageBoard" class="solo-stage-board" role="region" aria-label="盤面"></div><aside id="soloStageRail"><div id="soloStageResources"></div><div id="soloStageFeedback" aria-live="polite"></div></aside><div id="soloStageHand" class="solo-stage-hand" aria-label="手札"></div><div id="soloStageConfirm" hidden></div><button type="button" id="soloStageBack" hidden>ゲームに戻る</button><div id="soloStageMotion" aria-hidden="true"></div>`;
  scene={node,lifted:[],undo:null};document.body.append(node);document.body.classList.add('solo-stage');mode='';selection='';
  const undo=$('undo');if(undo){scene.undo={html:undo.innerHTML,aria:undo.getAttribute('aria-label')};undo.textContent='↶';undo.setAttribute('aria-label','ひとつ戻す');undo.title='ひとつ戻す';}
  move(document.querySelector('.toolbar'),$('soloStageToolbar'),scene.lifted);move(table,$('soloStageBoard'),scene.lifted);move(hand,$('soloStageHand'),scene.lifted);move(dock,$('soloStageResources'),scene.lifted);move($('error'),node,scene.lifted);
@@ -65,6 +65,7 @@ function render(s,before){
  $('soloStageMenu').onclick=openMenu;for(const b of node.querySelectorAll('[data-stage-focus]'))b.onclick=()=>setFocus(b.dataset.stageFocus);
  $('soloStageBack').onclick=()=>{recordsOpen=false;document.body.classList.remove('solo-records-open');$('soloStageBack').hidden=true;$('tab-turn')?.click();schedule();$('soloStageMenu').focus({preventScroll:true});};
  if(recordsOpen){document.body.classList.add('solo-records-open');$('soloStageBack').hidden=false;}
+ root.TableInfo?.render(s,node,table);
  if(s.phase==='finished')finalScene(s);
  observed=new MutationObserver(schedule);observed.observe(table,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-pressed','disabled','hidden']});observed.observe(document.body,{attributes:true,attributeFilter:['class']});resize=schedule;addEventListener('resize',resize);layout();
  const stamp=value=>value?.log.at(-1)?.at+'|'+value?.log.length,nextStamp=stamp(s);if(lastStamp!==null&&stamp(before)===lastStamp&&before?.log.length<s.log.length){const rendered=scene;requestAnimationFrame(()=>{if(scene===rendered)animate(s,before);});}lastStamp=nextStamp;

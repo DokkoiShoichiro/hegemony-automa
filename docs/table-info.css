@@ -1,0 +1,978 @@
+/* Public board information and read-only card/track inspection. */
+#soloStage {
+  grid-template-columns:minmax(0,1fr) 250px
+}
+#soloStageRail {
+  overflow:auto;
+  scrollbar-width:thin;
+  gap:8px;
+  padding:8px
+}
+#soloStage .solo-pocket-resources {
+  grid-template-columns:repeat(10,minmax(0,1fr));
+  gap:4px
+}
+#soloStage .solo-pocket {
+  grid-column:span 2;
+  padding:5px 3px;
+  flex-direction:column;
+  gap:2px
+}
+#soloStage .solo-pocket:nth-child(-n+2) {
+  grid-column:span 5;
+  flex-direction:row;
+  padding:6px
+}
+#soloStage .solo-pocket:last-child {
+  grid-column:span 2
+}
+#soloStage .solo-dock-actions {
+  width:226px;
+  right:18px
+}
+#soloIntel {
+  font-size:.7rem;
+  min-width:0;
+  color:#e7edf5
+}
+#soloIntel button {
+  color:inherit;
+  border:0;
+  background:transparent;
+  margin:0;
+  border-radius:4px;
+  min-height:28px;
+  padding:3px 5px;
+  cursor:pointer
+}
+#soloIntel button:hover {
+  background:#38546d
+}
+#soloIntel header {
+  padding:0;
+  margin:0;
+  background:none;
+  display:block;
+  border:0;
+  font-size:.72rem
+}
+#soloIntel header button {
+  display:flex;
+  align-items:center;
+  width:100%;
+  justify-content:space-between;
+  font-weight:600
+}
+#soloIntel .game-symbol {
+  width:15px;
+  height:15px;
+  vertical-align:middle
+}
+#soloIntel .game-symbol-vp {
+  width:23px;
+  height:23px
+}
+.intel-desktop {
+  display:flex;
+  flex-direction:column;
+  gap:7px
+}
+.intel-mobile {
+  display:none
+}
+.intel-own-track {
+  display:grid;
+  grid-template-columns:1fr 1fr 1.3fr;
+  gap:4px
+}
+.intel-own-track button {
+  background:#131d2b!important;
+  font-size:.66rem;
+  white-space:nowrap;
+  border:1px solid #4a5c72!important
+}
+.intel-working,.intel-market,.intel-forecast {
+  border:1px solid #4c5b6e;
+  border-radius:7px;
+  padding:4px 6px
+}
+.intel-working {
+  border-top:2px solid #d33c54
+}
+.intel-working header button {
+  color:#ffa7b5!important
+}
+.intel-working-values,.intel-forecast-numbers {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:5px;
+  padding:4px 0
+}
+.intel-working-values>span,.intel-forecast-numbers>span,.intel-stats>span {
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  min-width:0
+}
+.intel-working-values small,.intel-forecast-numbers small {
+  font-size:.58rem;
+  color:#b2bdcc
+}
+.intel-working-values strong,.intel-forecast-numbers strong {
+  font-variant-numeric:tabular-nums;
+  font-size:.76rem
+}
+.intel-owned-goods {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:5px 0 2px
+}
+.intel-owned-goods>span {
+  display:flex;
+  gap:3px;
+  align-items:center;
+  font-size:.68rem
+}
+.intel-owned-goods>span:last-child {
+  margin-left:auto
+}
+.intel-market-table {
+  border-collapse:collapse;
+  width:100%;
+  font-variant-numeric:tabular-nums
+}
+.intel-market-table th,.intel-market-table td {
+  padding:3px 4px!important;
+  border-bottom:1px solid #62708433;
+  text-align:right;
+  white-space:nowrap
+}
+.intel-market-table th:first-child {
+  text-align:left
+}
+.intel-market-table thead {
+  font-size:.58rem;
+  color:#b5c3d2
+}
+.intel-market-table small {
+  font-size:.55rem;
+  color:#aab9cc
+}
+.intel-treasury {
+  display:flex;
+  justify-content:space-between;
+  font-size:.64rem;
+  padding-top:6px
+}
+.intel-treasury small {
+  color:#acb8c7;
+  font-size:.6rem
+}
+.intel-bag-link button {
+  width:100%
+}
+.intel-bag {
+  display:flex;
+  justify-content:space-around;
+  gap:10px;
+  align-items:center;
+  padding:3px
+}
+.intel-bag>span {
+  display:flex;
+  gap:5px;
+  align-items:center
+}
+.intel-bag small {
+  font-size:.55rem;
+  opacity:.7
+}
+.intel-bag .intel-bag-cube {
+  width:13px;
+  height:13px
+}
+.intel-forecast>small {
+  font-size:.55rem;
+  color:#acb9c9
+}
+.intel-forecast-numbers {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;
+  padding-top:5px
+}
+.intel-forecast-numbers strong .game-symbol {
+  width:27px!important;
+  height:27px!important
+}
+.intel-caution {
+  color:#ffc386
+}
+.intel-has-draft .intel-forecast {
+  border-color:#29beec
+}
+.intel-has-draft .intel-forecast header button:after {
+  content:'仮置き';
+  font-size:.56rem;
+  color:#5bd8ff
+}
+#soloStage .table-score {
+  flex-wrap:wrap;
+  gap:8px
+}
+#soloStage .table-score .table-round {
+  margin:0 auto
+}
+.intel-board-tools {
+  display:flex;
+  gap:4px;
+  margin-left:auto
+}
+#soloStage .intel-board-tools button {
+  font-size:.6rem;
+  padding:4px 8px;
+  min-height:26px;
+  background:#354151;
+  color:#dbe5f3;
+  border:1px solid #5a6a7f;
+  margin:0
+}
+#soloStage .table-company {
+  position:relative
+}
+#soloStage .table-company-title {
+  padding-right:25px
+}
+#soloStage .intel-company-info {
+  position:absolute;
+  top:2px;
+  right:2px;
+  width:23px;
+  height:23px;
+  min-height:23px;
+  padding:0;
+  display:grid;
+  place-items:center;
+  background:#182333aa;
+  border:0;
+  color:#fff;
+  font-size:.7rem;
+  z-index:1
+}
+#soloStage .table-company[role=button] {
+  cursor:pointer
+}
+#soloStage .table-policies small>button {
+  background:transparent;
+  border:0;
+  color:inherit;
+  width:auto!important;
+  height:auto!important;
+  min-height:24px!important;
+  padding:2px!important;
+  font-size:inherit!important
+}
+#soloStage .intel-market-requirements {
+  display:flex;
+  align-items:center;
+  gap:3px;
+  flex-wrap:wrap
+}
+#soloStage .intel-market-requirements .compact-worker-icon {
+  width:17px;
+  height:17px
+}
+#soloStage .intel-market-requirements small {
+  margin-left:auto
+}
+#soloStage .table-stock-name {
+  flex-wrap:wrap
+}
+#soloStage .table-stock-name small {
+  font-size:.53rem;
+  color:#adbdcf
+}
+#soloStage .intel-stock-price {
+  margin-left:auto;
+  color:#e4edf7!important
+}
+#tableInfoDialog {
+  width:min(960px,96vw);
+  max-width:none;
+  max-height:90dvh;
+  padding:0;
+  background:#222c39;
+  color:#e6edf6;
+  border:1px solid #71869e;
+  border-radius:12px;
+  box-shadow:0 20px 70px #0008;
+  overflow:hidden
+}
+#tableInfoDialog[open] {
+  display:flex;
+  flex-direction:column
+}
+#tableInfoDialog::backdrop {
+  background:#040b16b3;
+  backdrop-filter:blur(3px)
+}
+.intel-dialog-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:12px 18px;
+  margin:0;
+  background:#283749;
+  border-bottom:1px solid #546c87;
+  gap:12px
+}
+.intel-dialog-head h2 {
+  font-size:1.1rem;
+  margin:0
+}
+.intel-close {
+  width:38px;
+  min-height:38px;
+  padding:0;
+  background:transparent;
+  color:#edf3fa;
+  font-size:1.4rem;
+  margin:0
+}
+.intel-tabs {
+  display:flex;
+  gap:5px;
+  overflow:auto;
+  padding:9px 14px;
+  border-bottom:1px solid #546c87;
+  flex-shrink:0
+}
+.intel-tabs button {
+  min-width:60px;
+  min-height:36px;
+  font-size:.75rem;
+  white-space:nowrap;
+  margin:0;
+  padding:6px 9px;
+  background:#35465a;
+  border:1px solid #62758a;
+  color:#dde9f7;
+  border-radius:5px
+}
+.intel-tabs button[aria-pressed=true] {
+  background:#0076a7;
+  border-color:#37bdec;
+  color:white
+}
+.intel-dialog-body {
+  padding:18px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  font-size:.85rem;
+  min-height:0
+}
+.intel-dialog-body h3 {
+  font-size:.9rem;
+  margin:20px 0 10px
+}
+.intel-dialog-body .game-symbol {
+  width:23px;
+  height:23px;
+  vertical-align:middle
+}
+.intel-dialog-body .game-symbol-vp {
+  width:34px;
+  height:34px
+}
+.intel-dialog-body table {
+  border-collapse:collapse;
+  width:100%;
+  margin:12px 0;
+  font-variant-numeric:tabular-nums
+}
+.intel-dialog-body td,.intel-dialog-body th {
+  padding:9px 8px!important;
+  text-align:right;
+  border-bottom:1px solid #5b728b66;
+  white-space:normal
+}
+.intel-dialog-body th:first-child {
+  text-align:left
+}
+.intel-dialog-body thead {
+  font-size:.7rem;
+  color:#aebfd0
+}
+.intel-dialog-body small {
+  color:#aebfd0;
+  font-size:.7rem
+}
+.intel-stats {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:12px;
+  padding:10px 0
+}
+.intel-stats strong {
+  font-size:1rem
+}
+.intel-caption {
+  font-size:.75rem;
+  line-height:1.6;
+  color:#b2c0d1;
+  margin:14px 0
+}
+.intel-unions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:16px 0
+}
+.intel-unions>span {
+  display:flex;
+  gap:7px;
+  align-items:center;
+  background:#192230;
+  border:1px solid #53647a;
+  border-radius:6px;
+  padding:10px
+}
+.intel-unions .active {
+  border-color:#e35770;
+  color:#ff9eb0
+}
+.intel-unions small {
+  display:block
+}
+.intel-company-list {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px
+}
+.intel-company-list article {
+  padding:12px;
+  background:#1a2635;
+  border:1px solid #5c728c;
+  border-radius:7px;
+  min-width:0
+}
+.intel-company-list header {
+  display:flex;
+  gap:8px;
+  align-items:center;
+  justify-content:space-between;
+  margin:0 0 10px;
+  border:0;
+  padding:0;
+  background:none
+}
+.intel-company-list header button {
+  background:transparent;
+  border:0;
+  color:#8cdbfc;
+  text-align:left;
+  padding:0;
+  font-size:.85rem;
+  margin:0;
+  min-height:30px
+}
+.intel-company-numbers {
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+  align-items:center;
+  margin-bottom:10px
+}
+.intel-company-numbers>span {
+  display:flex;
+  gap:5px;
+  align-items:center
+}
+.intel-worker-requirement {
+  display:inline-flex;
+  gap:3px;
+  align-items:center;
+  margin:3px
+}
+.intel-worker-requirement .compact-worker-icon,.intel-workers .compact-worker-icon {
+  width:28px;
+  height:28px
+}
+.intel-workers {
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  align-items:center
+}
+.intel-workers>span {
+  display:inline-flex;
+  align-items:center;
+  gap:5px
+}
+.intel-company-face {
+  border:1px solid #647992;
+  border-radius:8px;
+  padding:16px;
+  background:#192b3d
+}
+.intel-wages {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:9px
+}
+.intel-wages>span {
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  align-items:center;
+  border:1px solid #5a718d;
+  border-radius:6px;
+  padding:12px
+}
+.intel-wages>.current {
+  border-color:#10b2ef;
+  background:#0a405d
+}
+.intel-policy-pick {
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  margin-bottom:14px
+}
+.intel-policy-pick button {
+  padding:6px 9px;
+  min-height:34px;
+  font-size:.7rem;
+  background:#35465a;
+  color:#dceaf8;
+  border:1px solid #6a819c;
+  margin:0
+}
+.intel-policy-options {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px
+}
+.intel-policy-options article {
+  padding:14px;
+  background:#192737;
+  border:1px solid #627992;
+  border-radius:8px
+}
+.intel-policy-options .current {
+  border:2px solid #12b6ed;
+  background:#12374d
+}
+.intel-policy-options h3 {
+  margin:0 0 12px
+}
+.intel-policy-impact {
+  font-size:.7rem;
+  margin:14px 0 0
+}
+.intel-policy-impact>div {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  margin-top:6px
+}
+.intel-policy-impact dt {
+  color:#adbed1
+}
+.intel-policy-impact dd {
+  margin:0
+}
+.intel-export-offers {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px
+}
+.intel-export-offers>span {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  border:1px solid #5c7895;
+  border-radius:6px;
+  padding:14px
+}
+.intel-export-offers b {
+  margin-left:auto
+}
+.intel-draft-label {
+  margin:0;
+  padding:6px 18px;
+  background:#0e4963;
+  font-size:.7rem;
+  color:#aee8ff
+}
+.intel-card-tools {
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  margin-bottom:10px
+}
+.intel-card-tools button {
+  min-height:30px;
+  padding:4px 10px;
+  margin:0;
+  font-size:.7rem;
+  background:#31465a;
+  color:#dceaf8;
+  border:1px solid #6e859c
+}
+.intel-inline-policy {
+  border:1px solid #657c94;
+  border-radius:7px;
+  background:#182d40;
+  padding:10px;
+  margin:10px 0;
+  font-size:.75rem
+}
+.intel-inline-policy header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  border:0;
+  padding:0;
+  background:none;
+  margin:0 0 8px
+}
+.intel-inline-policy header button {
+  font-size:.65rem;
+  padding:4px 8px;
+  min-height:28px;
+  margin:0;
+  background:#34526c;
+  color:#e0f1ff;
+  border:1px solid #6987a3
+}
+.intel-effect-change {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap
+}
+.intel-inline-policy .intel-policy-impact {
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin:0
+}
+.intel-inline-policy .intel-policy-impact>div {
+  gap:7px
+}
+.intel-election-public {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  font-size:.7rem
+}
+.intel-election-public>.intel-bag {
+  justify-content:flex-start
+}
+.intel-election-public .game-symbol {
+  width:15px;
+  height:15px
+}
+.intel-preview {
+  border-top:1px solid #55718c;
+  margin-top:10px;
+  padding:9px 2px 0;
+  font-size:.7rem;
+  width:100%
+}
+.intel-preview:empty {
+  display:none
+}
+.intel-preview>small {
+  color:#adbed1;
+  font-size:.6rem
+}
+.intel-preview>div {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 14px;
+  margin-top:6px
+}
+.intel-preview span {
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap
+}
+.intel-preview b {
+  color:#78d7ff
+}
+.intel-vote-preview {
+  font-size:.75rem;
+  background:#183a50;
+  padding:8px;
+  border-radius:6px
+}
+.intel-vote-preview small {
+  display:block;
+  font-size:.6rem;
+  color:#b4c6d9;
+  margin-top:4px
+}
+@media(min-width:900px) and (max-width:1150px) {
+  #soloStage {
+    grid-template-columns:minmax(0,1fr) 222px
+  }
+  #soloStage .solo-dock-actions {
+    width:198px
+  }
+  .intel-owned-goods {
+    gap:5px
+  }
+  .intel-market-table th,.intel-market-table td {
+    padding:3px!important
+  }
+}
+@media(max-width:899px) {
+  #soloStage {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:var(--scene-top) 42px 40px minmax(0,1fr) var(--scene-hand) calc(50px + env(safe-area-inset-bottom,0px))
+  }
+  #soloStage #soloStageBoard {
+    grid-row:4
+  }
+  #soloStage #soloStageHand {
+    grid-row:5
+  }
+  #soloStage #soloStageConfirm {
+    grid-row:6
+  }
+  #soloStage #soloStageFocus {
+    top:calc(var(--scene-top) + 97px)
+  }
+  #soloStage #soloDock .solo-pocket-resources {
+    grid-template-columns:repeat(7,minmax(0,1fr))
+  }
+  #soloStage #soloDock .solo-pocket-resources .solo-pocket {
+    grid-column:auto;
+    padding:3px;
+    flex-direction:column
+  }
+  #soloStage .solo-dock-actions {
+    width:auto;
+    right:6px
+  }
+  .intel-desktop {
+    display:none
+  }
+  .intel-mobile {
+    display:grid;
+    grid-template-columns:1.35fr 1fr 1fr 1fr;
+    gap:4px;
+    height:40px
+  }
+  #soloIntel {
+    grid-column:1;
+    grid-row:3
+  }
+  #soloIntel .intel-mobile button {
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:2px;
+    background:#26384a;
+    border:1px solid #5a7189;
+    border-radius:5px;
+    padding:3px;
+    min-width:0
+  }
+  #soloIntel .intel-mobile button:first-child {
+    border-color:#b94860;
+    background:#3c2632
+  }
+  .intel-mobile small {
+    font-size:.5rem;
+    color:#b9c8d7;
+    white-space:nowrap
+  }
+  .intel-mobile strong {
+    font-size:.59rem;
+    white-space:nowrap
+  }
+  .intel-mobile .game-symbol {
+    width:11px!important;
+    height:11px!important
+  }
+  .intel-mobile .game-symbol-vp {
+    width:20px!important;
+    height:20px!important
+  }
+  #soloStage .intel-board-tools {
+    gap:3px
+  }
+  #soloStage .intel-board-tools button {
+    font-size:.5rem;
+    padding:3px 7px;
+    min-height:25px
+  }
+  #soloStage .table-score {
+    gap:5px
+  }
+  #soloStage .table-score .intel-board-tools {
+    width:100%;
+    justify-content:flex-end
+  }
+  #soloStage .intel-market-requirements small {
+    font-size:.5rem
+  }
+  #soloStage .intel-market-requirements .compact-worker-icon {
+    width:14px;
+    height:14px
+  }
+  #soloStage .intel-company-info {
+    width:23px;
+    height:23px;
+    min-height:23px;
+    font-size:.65rem
+  }
+  #tableInfoDialog {
+    width:calc(100vw - 12px);
+    max-height:94dvh;
+    border-radius:9px
+  }
+  .intel-dialog-head {
+    padding:8px 12px
+  }
+  .intel-dialog-head h2 {
+    font-size:.95rem
+  }
+  .intel-dialog-body {
+    padding:12px;
+    font-size:.8rem
+  }
+  .intel-tabs {
+    padding:7px 9px
+  }
+  .intel-tabs button {
+    min-width:54px;
+    min-height:34px;
+    font-size:.7rem
+  }
+  .intel-company-list {
+    grid-template-columns:minmax(0,1fr)
+  }
+  .intel-policy-options {
+    grid-template-columns:minmax(0,1fr)
+  }
+  .intel-policy-options article {
+    padding:12px
+  }
+  .intel-policy-options .intel-policy-impact {
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px 14px
+  }
+  .intel-policy-impact>div {
+    gap:7px
+  }
+  .intel-stats {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px
+  }
+  .intel-wealth-track {
+    grid-template-columns:repeat(5,minmax(0,1fr))!important
+  }
+  .intel-dialog-body td,.intel-dialog-body th {
+    padding:8px 4px!important;
+    font-size:.72rem
+  }
+  .intel-unions>span {
+    padding:7px
+  }
+  .intel-inline-policy {
+    padding:8px;
+    font-size:.67rem
+  }
+  .intel-inline-policy .intel-policy-impact {
+    font-size:.61rem
+  }
+  .intel-election-public {
+    gap:5px;
+    font-size:.65rem
+  }
+  .intel-export-offers {
+    grid-template-columns:minmax(0,1fr)
+  }
+}
+.intel-wealth-track {
+  display:grid;
+  grid-template-columns:repeat(8,minmax(0,1fr));
+  gap:5px;
+  margin:16px 0
+}
+.intel-wealth-track>span {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:5px;
+  padding:9px 4px;
+  border:1px solid #5a7590;
+  border-radius:5px;
+  background:#182737;
+  font-size:.72rem
+}
+.intel-wealth-track .current {
+  background:#006e9d;
+  border:2px solid #33b9ee
+}
+#soloIntel {
+  line-height:1.25
+}
+#soloIntel .intel-forecast-numbers {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:4px
+}
+#soloIntel .intel-forecast-numbers strong {
+  font-size:.66rem
+}
+#soloIntel .intel-forecast-numbers small {
+  font-size:.53rem;
+  white-space:nowrap
+}
+#soloIntel header button {
+  min-height:25px
+}
+.intel-has-draft .intel-market header button:after {
+  content:'仮置き';
+  font-size:.56rem;
+  color:#5bd8ff
+}
+#soloStage .table-policies small>button {
+  white-space:nowrap
+}
+.intel-company-shell {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+}
+#soloStage .intel-company-shell > .table-company {
+  height: 100%;
+  width: 100%;
+}
+#soloStage[data-mode=build] .table-enterprises > .intel-company-shell {
+  display: none;
+}
+
+.intel-bag-cube {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-radius: 2px;
+  background: var(--class-capitalist);
+  box-shadow: inset -2px -2px 0 #0003, 1px 2px 2px #0005;
+}
+.intel-bag-cube[data-vote-owner=Working] {
+  background: var(--class-working);
+}
+.intel-bag-cube[data-vote-owner=Middle] {
+  background: var(--class-middle);
+}
