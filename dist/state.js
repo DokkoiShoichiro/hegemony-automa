@@ -11,7 +11,7 @@ const def=(r,id)=>{const d=defs(r).find(d=>d.id===id);return r.companies[id]?.sl
 const owned=(s,owner)=>Object.entries(s.records.companies).filter(([id,c])=>c.status==='built'&&def(s.records,id).class===owner);
 const operating=(s,owner)=>owned(s,owner).filter(([,c])=>c.operating==='yes').length;
 const legitimacy=(s,owner,n,token=false)=>{check(CLASSES.includes(owner),'正当性の対象を選んでください');const v=s.records.personal.State.values,k=keys[owner];v[k]=Math.max(1,Math.min(10,v[k]+n));if(token){number(n);s.government.tokens[owner]+=n;}};
-function shuffle(ids,random=Math.random){const a=[...ids];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function shuffle(ids,random=(root.GameRandom?.next||Math.random)){const a=[...ids];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function validOrder(a,all){return Array.isArray(a)&&a.length===all.length&&new Set(a).size===a.length&&a.every(x=>all.includes(x));}
 function eligibleDraw(s,count){const g=s.government,drawn=[];let scans=0;while(drawn.length<count){if(!g.eventDeck.length){check(g.eventDiscard.length,'イベント山札が空です');g.eventDeck=shuffle(g.eventDiscard);g.eventDiscard=[];}const id=g.eventDeck.shift();if(EVENTS[id].minRound>s.round){g.eventDeck.push(id);g.eventDeck=shuffle(g.eventDeck);check(++scans<=Object.keys(EVENTS).length*2,'このラウンドに使えるイベントがありません');continue;}drawn.push(id);}return drawn;}
 function newRound(s){const g=s.government;check(!g.events.length,'前ラウンドのイベントが未処理です');g.events=eligibleDraw(s,2);check(g.agendaDeck.length,'政治課題山札が空です');g.agenda=g.agendaDeck.shift();}

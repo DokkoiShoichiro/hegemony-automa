@@ -37,7 +37,7 @@ const definition=(owner,id)=>catalog(owner).find(c=>c.id===id);
 const cardId=uid=>String(uid).split('#')[0];
 const card=(owner,uid)=>definition(owner,cardId(uid));
 function allCopies(owner){return catalog(owner).flatMap(c=>Array.from({length:c.copies},(_,i)=>`${c.id}#${i+1}`));}
-function shuffled(owner,random=Math.random){const ids=allCopies(owner);for(let i=ids.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}return ids;}
+function shuffled(owner,random=(root.GameRandom?.next||Math.random)){const ids=allCopies(owner);for(let i=ids.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}return ids;}
 function validOrder(owner,ids){const expected=allCopies(owner);return Array.isArray(ids)&&ids.length===expected.length&&new Set(ids).size===expected.length&&ids.every(id=>expected.includes(id));}
 function create(records,orders={}){
  const result={version:1,classes:{},used:false};

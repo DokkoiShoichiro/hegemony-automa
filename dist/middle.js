@@ -20,7 +20,7 @@ function validate(r){if(!hasMiddle(r))return;const m=r.personal.Middle?.values;c
 function gainProsperity(m){m.prosperityStep=Math.min(prosperity.length-1,m.prosperityStep+1);m.prosperity=prosperity[m.prosperityStep];m.vp+=m.prosperity;}
 function store(m,key,n){if(key==='influence')m.influence+=n;else m[key]=Math.min(8*(1+m[key+'Storage']),m[key]+n);}
 function candidates(r){return defs().filter(d=>d.class==='Middle'&&!d.tags.includes('Initial_Setup')&&(!r||r.companies[d.id]?.status==='unbuilt'));}
-function randomMarket(r,count=3,random=Math.random){const ids=candidates(r).map(d=>d.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}return ids.slice(0,count);}
+function randomMarket(r,count=3,random=(root.GameRandom?.next||Math.random)){const ids=candidates(r).map(d=>d.id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}return ids.slice(0,count);}
 function setup(base,e,workingCards,middleCards){
  const r=copy(base);r.setup.players=3;r.participants=Object.fromEntries(['Working','Middle','Capitalist'].map(id=>[id,id===(e.humanClass||'Middle')?'human':'automa']));r.participants.State='absent';
  r.common.values.health=6;r.common.values.education=6;r.common.values.influence=4;
