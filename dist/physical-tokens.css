@@ -1,0 +1,50 @@
+/* Shaped pieces: their raised edges follow the same outline as each icon. */
+.resource-token.table-goods-cube {
+ display:inline-flex; align-items:center; justify-content:center; flex:none;
+ background:transparent!important; border:0!important; border-radius:0;
+ box-shadow:none!important; padding:0; transform:rotate(-5deg); overflow:visible;
+}
+.resource-token.table-goods-cube>.game-symbol {
+ display:inline-flex!important; width:100%!important; height:100%!important;
+ margin:0; filter:drop-shadow(1px 2px 1px #0009);
+}
+.resource-token-edge { filter:brightness(.5); }
+.resource-token-face { filter:drop-shadow(-.5px -.5px .2px #ffffff70); }
+.resource-token.ghost { transform:none; }
+.resource-token.ghost>.game-symbol { opacity:.28; filter:none; }
+.resource-token.ghost .resource-token-edge { display:none; }
+#soloStage .table-stock-pieces { min-height:24px; max-height:51px; gap:3px; }
+#soloStage .table-stock-pieces .resource-token { width:22px; height:22px; }
+#soloStage .table-deal-goods { min-height:22px; max-height:47px; }
+#soloStage .table-deal-goods .resource-token { width:20px; height:20px; }
+.table-export-cargo .resource-token.table-goods-cube,
+.table-deal-storage-pieces .resource-token.table-goods-cube { width:25px; height:25px; }
+#soloStage[data-mode=action] .table-export-cargo .resource-token { width:26px; height:26px; }
+#soloStage .table-deal-added .resource-token { outline:0; filter:drop-shadow(0 0 2px #a6eaff); }
+.scene-pile { height:28px; overflow:visible; gap:2px; }
+.scene-pile .resource-token { width:25px; height:25px; min-width:0; }
+.scene-pile .resource-token svg { display:block; }
+#sceneTransferLayer .scene-cargo .resource-token { width:54px; height:54px; }
+.stage-flying-goods { box-shadow:none; width:26px; height:26px; }
+.stage-flying-goods>.resource-token { width:100%; height:100%; }
+
+/* The printed gear is a position; the metal gear above it is the placed piece. */
+.company-machine-slot { position:relative; display:inline-flex; align-items:center; justify-content:center; width:18cqi; height:18cqi; flex:none; }
+.company-machine-print { width:12cqi; height:12cqi; fill:#f8e8c5; opacity:.55; }
+.machinery-token { display:inline-block; width:100%; height:100%; flex:none; vertical-align:middle; filter:drop-shadow(1px 3px 2px #0009); }
+.machinery-token svg { display:block; width:100%; height:100%; overflow:visible; }
+.machine-token-depth { fill:#384553; }
+.machine-token-front { fill:#e1dfd2; }
+.machine-token-rim { fill:none; stroke:#fff7d1; stroke-width:1; }
+.company-machine-slot>.machinery-token { position:absolute; inset:-1cqi; width:20cqi; height:20cqi; transform:rotate(-8deg); }
+.company-card-bonus.applied { color:#fff6c8; }
+.scene-machine-supply { width:94px; height:94px; }
+.scene-machinery-transfer { position:fixed; width:90px; height:90px; }
+@media(max-width:650px) {
+ #soloStage .table-stock-pieces .resource-token { width:20px; height:20px; }
+ #soloStage .table-stock-pieces { min-height:22px; max-height:47px; }
+ #soloStage .table-deal-goods .resource-token { width:18px; height:18px; }
+ #sceneTransferLayer .scene-cargo .resource-token { width:44px; height:44px; }
+ .scene-machine-supply { width:76px; height:76px; }
+ .scene-machinery-transfer { width:76px; height:76px; }
+}

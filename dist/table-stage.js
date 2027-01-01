@@ -97,6 +97,6 @@ function animate(s,before){
  const money=av.revenue-bv.revenue;if(money&&$('soloDock')){$('soloDock').querySelector('[data-solo-pocket=revenue]')?.classList.add('stage-resource-changed');}
 }
 function fly(key,from,to,quantity){
- if(!scene||!from||!to||from.width===0||to.width===0)return;const layer=$('soloStageMotion');for(let i=0;i<Math.min(4,quantity);i++){const cube=document.createElement('span');cube.className='stage-flying-goods table-goods-cube';cube.dataset.goods=key;cube.style.left=from.x+i*3+'px';cube.style.top=from.y-i*3+'px';cube.style.setProperty('--flight-x',to.x-from.x+'px');cube.style.setProperty('--flight-y',to.y-from.y+'px');cube.style.animationDelay=i*35+'ms';cube.addEventListener('animationend',()=>cube.remove());layer.append(cube);} }
+ if(!scene||!from||!to||from.width===0||to.width===0)return;const layer=$('soloStageMotion');for(let i=0;i<Math.min(4,quantity);i++){const cube=document.createElement('span');cube.className='stage-flying-goods';cube.innerHTML=root.GameSymbols.token(key);cube.dataset.goods=key;cube.style.left=from.x+i*3+'px';cube.style.top=from.y-i*3+'px';cube.style.setProperty('--flight-x',to.x-from.x+'px');cube.style.setProperty('--flight-y',to.y-from.y+'px');cube.style.animationDelay=i*35+'ms';cube.addEventListener('animationend',()=>cube.remove());layer.append(cube);} }
 root.TableStage={close,render,togglePanel,syncPanels};
 })(globalThis);
