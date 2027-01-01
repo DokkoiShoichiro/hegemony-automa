@@ -10,11 +10,15 @@ function meeple(owner,skill,committed=false,decorative=false){
  return `<span class="worker-meeple skill-${esc(skill)}" data-worker-owner="${esc(owner)}" data-worker-silhouette="${art.id}" data-worker-posture="${posture}" ${decorative?'aria-hidden="true"':`role="img" aria-label="${esc(label)}"`}><svg viewBox="0 0 72 72" aria-hidden="true" focusable="false"><ellipse class="meeple-shadow" cx="36" cy="${committed?51:65}" rx="${committed?29:24}" ry="${committed?9:5}"/><g class="meeple-body" transform="${committed?'translate(36 37) rotate(-78) scale(.9 .76) translate(-32 -34)':'translate(1 -1)'}"><path class="meeple-depth" d="${shape}" transform="translate(4 5)"/><path class="meeple-front" d="${shape}"/><path class="meeple-rim" d="${shape}"/><path class="meeple-uniform" d="${art.uniform}"/><path class="${owner==='Middle'?'meeple-uniform':'meeple-pocket'}" d="${art.detail}"/></g></svg></span>`;
 }
 
+function workerRequirement(req){
+ const owner=req.type==='MiddleClass'?'Middle':'Working',skilled=['Skilled','MiddleClass'].includes(req.type)&&req.color!=='Gray'&&!!skillNames[req.color],skill=skilled?req.color:'Gray',name=skilled?skillNames[skill]:'任意';
+ return {owner,skill,name,label:(owner==='Middle'?'中産階級・':'')+(skilled?name+'熟練者':'任意の技能')};
+}
 function workerSlot(req,slot,index=0){
- const filled=slot&&['Working','Middle'].includes(slot.owner),unknown=slot?.owner==='unknown',owner=req.type==='MiddleClass'?'Middle':'Working',skill=req.type==='Skilled'?req.color:'Gray';
- const requirement=req.type==='Skilled'?skillNames[req.color]+'熟練者':req.type==='MiddleClass'?'中産階級':'任意の技能';
+ const filled=slot&&['Working','Middle'].includes(slot.owner),unknown=slot?.owner==='unknown',info=workerRequirement(req),{owner,skill}=info;
+ const requirement=info.label;
  const label=`${index+1}枠・${requirement}・${filled?`配置済み・${slot.owner==='Middle'?'中産階級':'労働者'}・${skillNames[slot.skill]}・${slot.committed?'誓約中（寝かす）':'非誓約中（立てる）'}`:unknown?'配置未確認':'空き'}`;
- return `<span class="company-worker-position"><span class="table-worker company-worker-slot ${filled?'occupied':'vacant'} ${filled&&slot.committed?'committed':''}" role="img" aria-label="${esc(label)}"><span class="company-worker-slot-print">${person(owner,skill,true)}</span>${filled?meeple(slot.owner,slot.skill,slot.committed,true):unknown?'<span class="company-unknown-worker" aria-hidden="true">?</span>':''}</span><small>${req.type==='Skilled'?skillNames[req.color]:req.type==='MiddleClass'?'中産階級':'任意'}</small></span>`;
+ return `<span class="company-worker-position"><span class="table-worker company-worker-slot ${filled?'occupied':'vacant'} ${filled&&slot.committed?'committed':''}" role="img" aria-label="${esc(label)}"><span class="company-worker-slot-print">${person(owner,skill,true)}</span>${filled?meeple(slot.owner,slot.skill,slot.committed,true):unknown?'<span class="company-unknown-worker" aria-hidden="true">?</span>':''}</span><small title="${esc(info.label)}">${esc(info.name)}</small></span>`;
 }
 function workerKey(){return `<div class="worker-piece-key" aria-label="労働者の表示"><span>${person('Working','Gray',true)}<small>空き枠</small></span><span>${meeple('Working','Gray',false,true)}<small>非誓約中</small></span><span>${meeple('Working','Gray',true,true)}<small>誓約中</small></span></div>`;}
 const gearOutline=Array.from({length:32},(_,i)=>{const angle=(i*360/32-5)*Math.PI/180,r=i%4<2?29:23;return (i?'L':'M')+(33+Math.cos(angle)*r).toFixed(2)+' '+(33+Math.sin(angle)*r).toFixed(2);}).join('')+'Z M33 22a11 11 0 1 0 0 22a11 11 0 1 0 0-22Z';
@@ -30,5 +34,5 @@ function face(s,definition,options={}){
 function decorateRecords(s){
  for(const node of document.querySelectorAll('#view-companies .company-card[data-company]')){const d=root.PlayerCards.companyDefinition(s.records,node.dataset.company);if(!d)continue;node.classList.add('paper-company');node.innerHTML=face(s,d);node.setAttribute('aria-label',root.WCARecords.companyName(d));}
 }
-root.CompanyCards={machineryToken,face,person,meeple,workerSlot,workerKey,decorateRecords};
+root.CompanyCards={machineryToken,face,person,meeple,workerRequirement,workerSlot,workerKey,decorateRecords};
 })(globalThis);
