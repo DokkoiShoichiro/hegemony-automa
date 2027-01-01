@@ -1,0 +1,75 @@
+/* AI card anatomy follows the user-supplied Crisis & Control reference. */
+.automa-card-face {
+ container-type:inline-size; width:100%; aspect-ratio:.72; display:grid;
+ grid-template-rows:16% 10% 33% 32% 9%; box-sizing:border-box;
+ padding:4% 5% 2%; border:2px solid #777b75; border-radius:7px;
+ color:#eeeee7; text-align:center; box-shadow:2px 4px 8px #0008,inset 0 0 9px #0005;
+ background:repeating-linear-gradient(37deg,#ffffff03 0 1px,transparent 1px 4px),repeating-linear-gradient(127deg,#0000000a 0 1px,transparent 1px 5px),linear-gradient(135deg,#353e3d,#262d2d);
+ font-family:system-ui,sans-serif; isolation:isolate;
+}
+.automa-card-face>* { min-width:0; min-height:0; }
+.ai-card-actions { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:center; gap:1%; }
+.ai-card-action { display:flex; align-items:center; justify-content:center; height:100%; border:1px solid transparent; border-radius:5px; color:#c75c46; }
+.ai-card-action>svg { width:95%; height:100%; max-height:16cqi; fill:currentColor; }
+.ai-card-action[data-ai-action=BC] { color:#2fadd3; }
+.ai-card-action[data-ai-action=SC],.ai-card-action[data-ai-action=PB] { color:#c3c6c0; }
+.ai-card-action[data-ai-action=BGS] { color:#77ae92; }
+.ai-card-action[data-ai-action=LOB],.ai-card-action[data-ai-action=SA] { color:#c05ba6; }
+.ai-card-action[data-ai-action=STR] { color:#df9970; }
+.ai-card-action.selected { border-color:#e9c77d; background:#e7c17d15; }
+.ai-card-policies { display:grid; grid-template-columns:1fr 1fr; gap:4%; align-items:center; }
+.ai-card-policies>span { display:flex; align-items:center; justify-content:center; min-height:6cqi; padding:1cqi .6cqi; border-radius:2px; color:#fffaf1; font-size:4cqi; font-weight:650; letter-spacing:.03em; background:#777a72; line-height:1.2; }
+.ai-card-policies>[data-ai-policy="1"] { background:#9f694e; }
+.ai-card-policies>[data-ai-policy="2"] { background:#517f9d; }
+.ai-card-policies>[data-ai-policy="3"] { background:#a34f82; }
+.ai-card-policies>[data-ai-policy="4"] { background:#a44755; }
+.ai-card-policies>[data-ai-policy="5"] { background:#ab8132; }
+.ai-card-policies>[data-ai-policy="6"] { background:#4b8b7a; }
+.ai-card-bonus,.ai-card-special { display:flex; position:relative; flex-direction:column; justify-content:center; padding:3cqi 1cqi; }
+.automa-card-face p { margin:0; padding:0; color:#f1f0e9; font-size:4.25cqi; line-height:1.65; overflow-wrap:anywhere; }
+.automa-card-face[data-ai-density=dense] p { font-size:3.75cqi; line-height:1.6; }
+.ai-card-bonus>small { font-size:3cqi; letter-spacing:.08em; color:#c6bea6; margin-bottom:2cqi; }
+.ai-card-special { border-top:1px solid #9e8959; }
+.ai-card-special:before,.ai-card-special:after { content:''; position:absolute; top:-2px; width:3px; height:3px; border:1px solid #a18c5b; border-radius:50%; background:#303734; }
+.ai-card-special:before { left:0; }.ai-card-special:after { right:0; }
+.ai-card-special>h4 { margin:0 0 3cqi; font-size:3.1cqi; font-weight:600; letter-spacing:.09em; color:#e7e3d5; }
+.ai-card-special.selected { box-shadow:inset 0 0 0 1px #e9c77d; }
+.ai-card-legitimacy { position:absolute; bottom:0; right:0; }
+.automa-card-face .ai-card-legitimacy .game-symbol { width:5cqi; height:5cqi; }
+.automa-card-face .game-symbol { width:4.8cqi; height:4.8cqi; margin:0 .12em; vertical-align:middle; }
+.automa-card-face .game-symbol-vp { width:6cqi; height:6cqi; }
+.ai-card-footer { display:flex; align-items:center; justify-content:space-between; padding:0!important; margin:0!important; max-width:none!important; border:0; background:none; }
+.ai-card-influence { display:flex; align-items:center; gap:1cqi; }
+.automa-card-face .ai-card-influence .game-symbol { width:7cqi; height:7cqi; margin:0; color:#c45db5; }
+.ai-card-number { font:700 4.4cqi Georgia,serif; color:#dab873; }
+#soloStageToolbar { display:flex; align-items:center; gap:8px; }
+#soloAiCard { display:flex; align-items:center; justify-content:center; gap:4px; min-height:38px; padding:4px 7px; margin:0; border:1px solid #7f806e; border-radius:6px; background:#313c3c; color:#e6d6b2; font-size:.8rem; }
+#soloAiCard>svg { width:18px; height:24px; fill:#293333; stroke:#c4bc98; stroke-width:1.4; }
+#soloStage #tableAutomaCard { display:block; flex:none; width:122px; min-height:0; margin:0; padding:0; border:0; border-radius:7px; background:transparent; color:inherit; }
+#soloStage .table-middle:has(#tableAutomaCard) { gap:14px; flex-wrap:wrap; justify-content:center; }
+#soloStage.stage-acting #tableAutomaCard { display:none; }
+#automaCardDialog { width:min(410px,calc(100vw - 20px)); max-height:94dvh; padding:0; border:1px solid #969888; border-radius:10px; background:#222b30; color:#e8e8df; overflow:hidden; }
+#automaCardDialog::backdrop { background:#050b14c9; backdrop-filter:blur(3px); }
+#automaCardDialog>header { display:flex; align-items:center; justify-content:space-between; gap:12px; max-width:none; margin:0; padding:9px 12px; border-bottom:1px solid #59666a; font-size:.85rem; background:none; }
+#automaCardDialog>header>button { min-height:34px; width:36px; padding:3px; color:#dfdfd2; background:#344148; }
+.ai-card-dialog-body { max-height:calc(94dvh - 56px); padding:16px 24px; overflow:auto; }
+.ai-card-dialog-body>.automa-card-face { width:min(100%,330px); margin:auto; }
+.ai-card-key { max-width:330px; margin:12px auto 0; font-size:.75rem; color:#c8cfc8; }
+.ai-card-key>div { display:flex; gap:9px; align-items:center; margin:7px 0; }
+.ai-card-key svg { width:25px; height:25px; fill:#c9c6ac; flex:none; }
+.ai-card-key>p { font-size:.72rem; line-height:1.7; }
+.automa-journal-ai-card { width:min(100%,290px); margin:14px auto; }
+#sceneTransferLayer .scene-ai-card { display:block; width:min(320px,calc(100vw - 48px),calc((100dvh - 160px)*.72)); height:auto; padding:0; border:0; border-radius:7px; background:transparent; transform:translate(-50%,-50%); }
+.drawn-ai-card:has(.automa-card-face) { padding:0; border:0; background:none; box-shadow:none; width:min(100%,320px); margin:12px auto; }
+@media(max-width:650px) {
+ #soloStage #tableAutomaCard { width:112px; }
+ #soloStage .table-middle:has(#tableAutomaCard) { gap:12px; }
+ #soloAiCard { min-height:36px; padding:3px 6px; font-size:.7rem; }
+ #soloAiCard>svg { width:15px; height:22px; }
+ #soloStageToolbar { gap:6px; }
+ .ai-card-dialog-body { padding:12px 16px; }
+}
+@media(max-height:650px) { .ai-card-dialog-body { padding:10px 16px; } }
+
+.ai-card-source { max-width:330px; margin:9px auto 0; font-size:.65rem; color:#a6b4b5; }
+.ai-card-source>p { line-height:1.7; }

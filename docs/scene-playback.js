@@ -22,7 +22,7 @@ function actors(run,owners){
  run.actors.innerHTML=(sourceCompany?focusCompany(run):'')+visible.map(owner=>actorHtml(run,owner)).join('')+(!sourceCompany?focusCompany(run):'')+focusPolicy(run);run.actors.classList.toggle('one-actor',visible.length+(run.focusId||run.policyId?1:0)===1);
 }
 function layoutFocus(run){
- if(run.closed)return;const board=$('soloStageBoard').getBoundingClientRect(),topSafe=document.querySelector('.solo-stage-top').getBoundingClientRect().bottom+8,bottomSafe=innerHeight-56,width=Math.min(840,innerWidth-20,Math.max(300,board.width-16)),height=Math.min(run.focus.dataset.kind?.startsWith('election')?470:350,Math.max(run.focus.dataset.kind?.startsWith('election')?350:280,board.height-16),bottomSafe-topSafe),left=Math.max(10,Math.min(innerWidth-width-10,board.x+(board.width-width)/2)),top=Math.max(topSafe,Math.min(bottomSafe-height,board.y+(board.height-height)/2));
+ if(run.closed)return;const board=$('soloStageBoard').getBoundingClientRect(),topSafe=document.querySelector('.solo-stage-top').getBoundingClientRect().bottom+8,bottomSafe=innerHeight-56,width=Math.min(840,innerWidth-20,Math.max(300,board.width-16)),height=Math.min((run.focus.dataset.kind?.startsWith('election')||run.focus.dataset.kind==='ai-card')?470:350,Math.max((run.focus.dataset.kind?.startsWith('election')||run.focus.dataset.kind==='ai-card')?350:280,board.height-16),bottomSafe-topSafe),left=Math.max(10,Math.min(innerWidth-width-10,board.x+(board.width-width)/2)),top=Math.max(topSafe,Math.min(bottomSafe-height,board.y+(board.height-height)/2));
  Object.assign(run.focus.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});Object.assign(run.veil.style,{left:board.x+'px',top:board.y+'px',width:board.width+'px',height:board.height+'px'});
 }
 function updateActors(run){actors(run,run.owners);}
@@ -72,10 +72,16 @@ async function flight(run,flow,{worker=null,kind=flow.kind}={}){
  if(kind==='money')modifyMoney(run,flow.to.owner,flow.quantity);else if(!worker)modifyGoods(run,flow.to,flow.quantity);updateActors(run);paint(run,run.view,{cards:false});pulse(run,flow.to.id?companyElement(flow.to.id):run.actors.querySelector(`[data-motion-owner="${flow.to.owner}"]`));
 }
 function spotlight(run,id){const el=companyElement(id);if(!el)return;el.scrollIntoView({block:'center',inline:'nearest',behavior:'auto'});el.classList.add('scene-spotlight');run.spots.add(el);}
+async function revealAiCard(run,step,frame){
+ const token=document.createElement('div');token.className='scene-card-reveal scene-ai-card';token.innerHTML=root.AutomaCards.face(step.owner,step.number,{card:frame.after.card});run.status.textContent='AIカード #'+step.number;
+ const focus=rect(run.focus),width=Math.min(320,innerWidth-48,(focus.height-78)*.72);Object.assign(token.style,{width:width+'px',left:focus.x+'px',top:(focus.y+27)+'px'});run.layer.append(token);
+ await animate(run,token,[{transform:'translate(-50%,-50%) rotateY(90deg) rotate(-5deg) scale(.8)',opacity:0},{transform:'translate(-50%,-50%) rotateY(0deg) rotate(0deg) scale(1)',opacity:1}],{duration:550,easing:'ease-out',fill:'forwards'});if(run.closed)return;
+ await sleep(run,run.reduced?180:2200);if(run.closed)return;await animate(run,token,[{opacity:1},{opacity:0}],{duration:180,fill:'forwards'});token.remove();
+}
 async function card(run,step,frame){
+ if(step.kind==='ai-card')return revealAiCard(run,step,frame);
  const token=document.createElement('div');token.className='scene-card-reveal';
- if(step.kind==='ai-card'){token.classList.add('scene-ai-card');token.innerHTML=`<span>HEGEMONY</span><b>労働者</b>${root.CompanyCards.meeple('Working','Gray',false)}<strong>#${esc(step.number)}</strong>`;}
- else if(step.kind==='hand-card'){token.classList.add('playing-card');token.innerHTML=root.Tabletop.cardFace(root.PlayerCards.card('Capitalist',step.uid),step.uid);}
+ if(step.kind==='hand-card'){token.classList.add('playing-card');token.innerHTML=root.Tabletop.cardFace(root.PlayerCards.card('Capitalist',step.uid),step.uid);}
  else{const d=root.PlayerCards.companyDefinition(frame.after.records,step.id),empty=copy(frame.after);empty.records.companies[step.id].slots.forEach(x=>{x.owner='empty';x.committed=false;});empty.records.companies[step.id].operating='no';token.innerHTML=root.CompanyCards.face(empty,d,{owned:true,eager:true});spotlight(run,step.id);}
  run.layer.append(token);const board=rect(run.focus),to=step.id?rect(run.actors.querySelector('[data-motion-company]'))||board:board,from=run.geometry[step.id||step.uid]||{x:board.x-40,y:board.y+45};token.style.left=from.x+'px';token.style.top=from.y+'px';
  const dx=(to?.x||board.x)-from.x,dy=(to?.y||board.y)-from.y;

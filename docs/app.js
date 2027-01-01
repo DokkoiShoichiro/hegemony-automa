@@ -9,8 +9,7 @@ const S=GameSymbols,VARDIS_ICON=S.icon('vardis');
 CurrencyUi.observe(document.body);
 const gameText=x=>S.text(x);
 function drawnAiCardHtml(){
- const current=state.card||{},source=E.catalog(state),catalog=source.CARD_DATA?.[String(current.number||'')]||{},order=current.order||catalog.order||[],policies=current.policies||catalog.policies||[],bonus=current.bonus||catalog.bonus||'',extraCheck=catalog.extraCheck||'',special=catalog.special||'カード固有処理は未登録です。';
- return `<section class="drawn-ai-card" aria-label="引いたAIカード"><div class="drawn-ai-card-heading"><span>引いたAIカード</span><strong>#${esc(current.number||'—')}</strong></div><dl><div class="ai-check-order"><dt>チェック順</dt><dd>${order.map(id=>`<span title="${esc(names[id]||id)}">${esc(id)}</span>`).join('<b>→</b>')||'—'}</dd></div><div><dt>政策</dt><dd>${policies.map(id=>`<span>${esc(id)}</span>`).join('・')||'—'}</dd></div>${extraCheck?`<div class="wide"><dt>追加チェック</dt><dd>${gameText(extraCheck)}</dd></div>`:`<div class="wide"><dt>ボーナス</dt><dd>${gameText(bonus||'なし')}</dd></div>`}<div class="wide"><dt>特殊アクション</dt><dd>${gameText(special)}</dd></div>${catalog.influenceIcons?`<div class="wide icon-note"><dt>影響力記号</dt><dd>${catalog.influenceIcons}個</dd></div>`:''}</dl></section>`;
+ const card=state.card||{};return `<section class="drawn-ai-card" aria-label="引いたAIカード">${AutomaCards.face(state.automaClass,String(card.number||'—'),{card})}</section>`;
 }
 let state=E.initial(),history=[],blocked=false,soloIssue='';
 try{const raw=localStorage.getItem(KEY);if(raw){const data=SaveCodec.parse(raw);E.validate(data.state);if(!Array.isArray(data.history))throw Error('履歴が不正です');data.history.forEach(E.validate);state=data.state;history=data.history;}}catch(e){blocked=true;showError('保存データを読み込めません。元データは上書きしません。JSONを読み込んで復旧してください。\n'+e.message);}
@@ -161,7 +160,7 @@ function applyPlayerFreeLocks(){
  document.querySelectorAll('.free-action-status').forEach(el=>el.textContent=!state.playerFreeAction?(owner==='State'?'フリーアクションは1手番に1回です。':'フリーアクションは1手番に1回。労働者の入れ替えを選ぶと、入れ替えだけを繰り返せます。'):state.playerFreeAction.action==='SWAP'?'この手番は労働者の入れ替えのみ、繰り返し実行できます。':'この手番のフリーアクションは使用済みです。');
 }
 function render(){
- globalThis.ScenePlayback?.cancel({restore:false});globalThis.VotePresentation?.close();
+ globalThis.ScenePlayback?.cancel({restore:false});globalThis.AutomaCards?.close();globalThis.VotePresentation?.close();
  document.title=E.isSolo(state)?'Hegemony Solo':'Hegemony Automa';document.querySelector('footer').textContent=E.isSolo(state)?'HEGEMONY · 非公式ソロプレイ':'非公式プレイ補助 · 労働者・資本家・中産階級 各30枚を内蔵';
  globalThis.Tabletop?.close();globalThis.TableStage?.close();
  document.getElementById('soloDock')?.remove();
@@ -185,7 +184,7 @@ function render(){
  globalThis.MiddleClassUi?.decorate(state);applyPlayerFreeLocks();
  renderSoloStatus();
  renderSoloWorkspace();
- globalThis.Tabletop?.render(state,act,render);if(E.isSolo(state))globalThis.TablePlay?.result(state,history.at(-1));globalThis.TableStage?.render(state,history.at(-1));globalThis.AutomaReportUi?.render(state,history);globalThis.GameLog?.render(state,history);globalThis.VotePresentation?.review(state,act);
+ globalThis.Tabletop?.render(state,act,render);if(E.isSolo(state))globalThis.TablePlay?.result(state,history.at(-1));globalThis.TableStage?.render(state,history.at(-1));globalThis.AutomaReportUi?.render(state,history);globalThis.GameLog?.render(state,history);globalThis.AutomaCards?.render(state);globalThis.VotePresentation?.review(state,act);
  document.querySelectorAll('#flow > .source').forEach(p=>{const d=document.createElement('details');d.className='rule-detail';const summary=document.createElement('summary');summary.textContent='出典を確認';p.before(d);d.append(summary,p);});
 }
 function resumeSolo(){
