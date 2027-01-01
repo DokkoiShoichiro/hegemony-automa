@@ -53,6 +53,32 @@ function playerSummary(s,entry){
  if(cash)parts.push(money(signed(cash)));parts.push(...outcome(r,'Capitalist'));
  return {title,summary:join(parts),...(cardName?{cardName}: {})};
 }
+const skills=root.WCA.IMMIGRATION_SKILL_NAMES;
+function skillCounts(list,base={}){const counts={...base};for(const skill of list)counts[skill]=(counts[skill]||0)+1;return counts;}
+function workerBadges(owner,counts){return Object.entries(counts).filter(([skill,n])=>skills[skill]&&Number.isSafeInteger(n)&&n>0).map(([skill,n])=>`<span class="log-worker-badge">${root.CompanyCards?.meeple(owner,skill,false)||root.WCARecords.workerIcon(owner,skill)}<span>${esc(skills[skill])}×${n}</span></span>`).join(' ');}
+function normalizePreparation(p,round,middleActive=false){
+ if(!p||!['A','B','C'].includes(p.policy||p.policies?.immigration))return null;
+ const policy=p.policy||p.policies.immigration,count=({A:0,B:1,C:2})[policy],validSkills=list=>Array.isArray(list)&&list.length===count&&list.every(skill=>Object.hasOwn(skills,skill));
+ const cards=list=>Array.isArray(list)&&list.length===count&&list.every(c=>c&&typeof c.id==='string'&&c.id.length<=64&&Object.hasOwn(skills,c.Working)&&Object.hasOwn(skills,c.Middle))?list.map(c=>({id:c.id,Working:c.Working,Middle:c.Middle})):null;
+ const workingCards=cards(p.immigrationCards),workingSkills=validSkills(p.immigration)?[...p.immigration]:workingCards?.map(c=>c.Working);if(!workingSkills)return null;
+ middleActive=typeof p.middleActive==='boolean'?p.middleActive:middleActive;const middleCards=cards(p.middleImmigrationCards||p.Middle?.immigrationCards);if(middleActive&&!middleCards)return null;
+ const addedWorkers={};for(const owner of ['Working',...(middleActive?['Middle']:[])]){const stored=p.addedWorkers?.[owner];if(stored&&Object.entries(stored).every(([skill,n])=>Object.hasOwn(skills,skill)&&Number.isSafeInteger(n)&&n>=0))addedWorkers[owner]={...stored};}
+ addedWorkers.Working??=skillCounts(workingSkills,{Gray:2});if(middleActive&&Object.hasOwn(skills,p.Middle?.skill))addedWorkers.Middle??=skillCounts(middleCards.map(c=>c.Middle),skillCounts([p.Middle.skill],{Gray:1}));
+ const targetRound=p.round??round;if(!Number.isInteger(targetRound)||targetRound<2||targetRound>5)return null;
+ return {round:targetRound,policy,count,workingCards,workingSkills,middleActive,middleCards,addedWorkers};
+}
+function preparationRecord(s,id,snapshots){
+ const entry=s.log[id];if(entry.preparation)return normalizePreparation(entry.preparation,entry.preparation.round);
+ // Recover only from a saved result with this exact history prefix, never a later round's draw.
+ for(const source of [s,...snapshots])if(source.lastPreparation&&source.log?.findLastIndex(x=>x.type==='preparationApply')===id&&JSON.stringify(source.log.slice(0,id+1))===JSON.stringify(s.log.slice(0,id+1))){const p=normalizePreparation(source.lastPreparation,source.round,source.records?.participants.Middle!=='absent');if(p)return p;}
+ return null;
+}
+function preparationSummary(p){if(!p)return '移民カード：記録なし';if(!p.count)return '移民なし（政策7A）';return '移民 '+p.count+'枚 · '+workerBadges('Working',skillCounts(p.workingSkills))+(p.middleActive?' ／ 中産階級 '+workerBadges('Middle',skillCounts(p.middleCards.map(c=>c.Middle))):'');}
+function preparationDetails(p,expanded=false){
+ if(!p)return '<p class="game-log-detail-note">この準備フェイズの移民カードの詳細は未記録です。</p>';
+ const list=(owner,cards)=>`<section><h4>${esc(M.classes[owner])}</h4>${cards?`<ol class="log-immigration-cards">${cards.map((c,i)=>`<li data-immigration-card="${esc(c.id)}" data-immigration-owner="${owner}"><small>${i+1}枚目</small>${workerBadges(owner,{[c[owner]]:1})}</li>`).join('')}</ol>`:`<p>カードIDの記録なし · ${workerBadges(owner,skillCounts(p.workingSkills))}</p>`}</section>`;
+ return `<details class="game-log-preparation" ${expanded?'open':''}><summary>移民カード ${p.count}枚 · 政策7${p.policy}</summary><div class="game-log-preparation-body">${p.count?list('Working',p.workingCards)+(p.middleActive?list('Middle',p.middleCards):''):'<p>政策7Aのため、移民カードのドローなし</p>'}<div class="log-preparation-added"><h4>追加労働者 <small>通常追加を含む</small></h4>${Object.entries(p.addedWorkers).map(([owner,counts])=>`<div data-immigration-added="${owner}"><span>${esc(M.classes[owner])}</span>${workerBadges(owner,counts)}</div>`).join('')}</div></div></details>`;
+}
 function items(s,snapshots=[]){
  const ai=new Map(M.turns(s).map(t=>[t.actionIndex,t])),out=[];let round=1;
  for(let id=0;id<s.log.length;id++){
@@ -66,7 +92,8 @@ function items(s,snapshots=[]){
    else if(entry.type==='productionProduce'||entry.type==='productionTaxes'){for(const owner of ['Capitalist','Working']){const cash=cost(r,owner);if(cash)parts.push(esc(M.classes[owner])+' '+money(signed(cash)));}}
    else for(const owner of ['Capitalist','Working']){const benefits=outcome(r,owner);if(benefits.length)parts.push(esc(M.classes[owner])+' '+join(benefits));}
    if(!parts.length&&entry.type==='productionNeeds'){const paid=entry.note?.match(/支払(\d+)/)?.[1];parts.push('労働者'+(paid?' '+money(-Number(paid)):''));}
-   out.push({id,owner:'System',round:r?.round||round,turn:r?.turn||entry.turn,title:systemTitles[entry.type],summary:join(parts)});
+   const preparation=entry.type==='preparationApply'?preparationRecord(s,id,snapshots):undefined;if(entry.type==='preparationApply')parts.unshift(preparationSummary(preparation));
+   out.push({id,owner:'System',round:preparation?.round||(entry.type==='preparationApply'?(r?.round||round)+1:r?.round||round),turn:entry.type==='preparationApply'?1:r?.turn||entry.turn,title:systemTitles[entry.type],summary:join(parts),...(entry.type==='preparationApply'?{preparation}: {})});
   }
   if(entry.type==='preparationApply')round++;
  }
@@ -75,8 +102,8 @@ function items(s,snapshots=[]){
 function rowHtml(x){return `<button type="button" class="game-log-entry" data-log-entry="${x.id}" data-log-owner="${x.owner}"><span class="game-log-actor">${x.owner==='System'?'共通':M.classes[x.owner]}</span><span class="game-log-message"><b>${esc(x.title)}</b>${x.summary?'　'+x.summary:''}${x.cardName?`<small class="game-log-card">${esc(x.cardName)}</small>`:''}</span></button>`;}
 function close(){if(!dialog)return;dialog.close();dialog.remove();dialog=null;if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;}
 function open(selected=null){
- root.ScenePlayback?.finish();close();opener=document.activeElement;dialog=document.createElement('dialog');dialog.id='gameLogDialog';dialog.setAttribute('aria-label','行動ログ');dialog.innerHTML='<header><h2>行動ログ</h2><button type="button" aria-label="閉じる">×</button></header><div class="game-log-history">'+rows.slice().reverse().map(x=>`<article data-log-history="${x.id}"><small>R${x.round} · ${x.turn}手番</small>${rowHtml(x)}</article>`).join('')+'</div>';document.body.append(dialog);dialog.querySelector('header button').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
- for(const button of dialog.querySelectorAll('[data-log-entry]'))button.onclick=()=>{const row=rows.find(x=>x.id===Number(button.dataset.logEntry));if(row?.automaTurn!==undefined){close();root.AutomaReportUi.open(row.automaTurn);}};
+ root.ScenePlayback?.finish();close();opener=document.activeElement;dialog=document.createElement('dialog');dialog.id='gameLogDialog';dialog.setAttribute('aria-label','行動ログ');dialog.innerHTML='<header><h2>行動ログ</h2><button type="button" aria-label="閉じる">×</button></header><div class="game-log-history">'+rows.slice().reverse().map(x=>`<article data-log-history="${x.id}"><small>R${x.round} · ${Object.hasOwn(x,'preparation')?'準備':x.turn+'手番'}</small>${rowHtml(x)}${Object.hasOwn(x,'preparation')?preparationDetails(x.preparation,x.id===selected):''}</article>`).join('')+'</div>';document.body.append(dialog);dialog.querySelector('header button').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
+ for(const button of dialog.querySelectorAll('[data-log-entry]'))button.onclick=()=>{const row=rows.find(x=>x.id===Number(button.dataset.logEntry));if(row?.automaTurn!==undefined){close();root.AutomaReportUi.open(row.automaTurn);}else if(row?.preparation){const detail=button.closest('[data-log-history]').querySelector('.game-log-preparation');if(detail)detail.open=!detail.open;}};
  dialog.showModal();dialog.querySelector('header button').focus({preventScroll:true});if(selected!==null)dialog.querySelector(`[data-log-history="${selected}"]`)?.scrollIntoView({block:'center'});
 }
 function render(s,snapshots=[]){
@@ -86,5 +113,5 @@ function render(s,snapshots=[]){
  // The compact log replaces transient receipts, including on phones.
  document.getElementById('soloStageFeedback')?.replaceChildren();
 }
-root.GameLog={items,render,open,close};
+root.GameLog={items,render,open,close,preparationDetails};
 })(globalThis);

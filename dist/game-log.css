@@ -41,3 +41,18 @@
 }
 .game-log-card { display:block; margin-top:4px; color:#aebcca; font-size:.65rem; font-weight:400; }
 .game-log-recent .game-log-card { display:none; }
+/* Preparation receipts keep the draw in its own round, with compact skill pieces. */
+.log-worker-badge { display:inline-flex; align-items:center; gap:3px; white-space:nowrap; vertical-align:middle; }
+.log-worker-badge .worker-meeple { width:26px; height:26px; flex:none; }
+.game-log-message .log-worker-badge .worker-meeple { width:18px; height:18px; }
+.game-log-preparation { margin:6px 0 5px 42px; padding:8px; border:1px solid #53626c; border-radius:6px; color:#e0e4de; font-size:.77rem; }
+.game-log-preparation>summary { cursor:pointer; color:#d7c89f; }
+.game-log-preparation-body h4 { margin:10px 0 5px; font-size:.75rem; font-weight:600; }
+.log-immigration-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:7px 0; padding:0; list-style:none; }
+.log-immigration-cards>li { display:flex; align-items:flex-start; flex-direction:column; gap:7px; min-width:0; padding:9px; border:1px solid #727f7f; border-radius:5px; background:#303f43; }
+.log-immigration-cards>li>small { color:#b7c7c8; font-size:.62rem; overflow-wrap:anywhere; }
+.log-preparation-added { margin-top:10px; border-top:1px solid #53616b; }
+.log-preparation-added h4>small { font-size:.6rem; color:#aeb9b8; font-weight:400; }
+.log-preparation-added>div { display:flex; align-items:center; gap:6px 10px; flex-wrap:wrap; margin:5px 0; }
+.game-log-detail-note { margin:7px 5px 7px 42px; color:#b4c0c0; font-size:.72rem; }
+@media(max-width:650px) { .game-log-preparation { margin-left:5px; }.game-log-detail-note { margin-left:5px; }.log-immigration-cards { gap:6px; }.log-immigration-cards>li { padding:7px; } }

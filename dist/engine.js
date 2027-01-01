@@ -17,6 +17,19 @@ const IMMIGRATION_CARD_DATA=Object.fromEntries(IMMIGRATION_SKILLS.flatMap(skill=
  ...Array.from({length:2},(_,i)=>{const id=`W-${skill}-${i+1}`;return[id,{id,Working:skill,Middle:'Gray'}];}),
  ...Array.from({length:3},(_,i)=>{const id=`M-${skill}-${i+1}`;return[id,{id,Working:'Gray',Middle:skill}];})
 ]));
+const IMMIGRATION_SKILL_NAMES={Gray:'未熟練',Green:'農業',Blue:'ぜいたく品',White:'医療',Orange:'教育',Purple:'メディア'};
+function preparationReceipt(before,after){
+ const p=after.lastPreparation,addedWorkers={};
+ for(const owner of ['Working','Middle'])if(after.records.participants[owner]!=='absent'){
+  addedWorkers[owner]={};for(const skill of Object.keys(IMMIGRATION_SKILL_NAMES)){const n=Number(after.records.common.unemployed[owner][skill]||0)-Number(before.records.common.unemployed[owner][skill]||0);if(n>0)addedWorkers[owner][skill]=n;}
+ }
+ return {version:1,round:after.round,policy:p.policies.immigration,immigration:copy(p.immigration),immigrationCards:copy(p.immigrationCards),middleImmigrationCards:copy(p.middleImmigrationCards),middleActive:after.records.participants.Middle!=='absent',addedWorkers};
+}
+function preparationImmigrationNote(p){
+ const list=(cards,owner)=>cards.map((c,i)=>(i+1)+'枚目 '+IMMIGRATION_SKILL_NAMES[c[owner]]).join('・');
+ const working=p.immigrationCards?.length?list(p.immigrationCards,'Working'):p.immigration.map(skill=>IMMIGRATION_SKILL_NAMES[skill]).join('・');
+ return '移民カード：労働者 '+(working||'なし')+(p.middleActive?'／中産階級 '+(list(p.middleImmigrationCards,'Middle')||'なし'):'');
+}
 const immigrationDeckIds=()=>Object.keys(IMMIGRATION_CARD_DATA);
 function validImmigrationDeck(deck){const ids=immigrationDeckIds();return Array.isArray(deck)&&deck.length===ids.length&&new Set(deck).size===ids.length&&deck.every(id=>IMMIGRATION_CARD_DATA[id]);}
 function randomImmigrationDeck(random=(root.GameRandom?.next||Math.random)){const deck=immigrationDeckIds();for(let i=deck.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}return deck;}
@@ -429,7 +442,7 @@ function reduceEvent(state,e){requireThat(!state.voteReview||['electionContinue'
  if(s.automaMode==='Both')for(const [id,p] of Object.entries(s.proposals))for(const owner of automaIds(s))withAutoma(s,owner,()=>{aside(s,'policies',id,'bill:'+p.proposer);});
  if(s.pendingPublicSector&&s.phase!=='publicSector'){s.pendingPublicSector.returnPhase=s.phase;s.phase='publicSector';}
  if(root.StatePlayer?.active(s))for(const id of root.StatePlayer.CLASSES){const k=root.StatePlayer.keys[id];s.records.personal.State.values[k]=Math.max(1,Math.min(10,s.records.personal.State.values[k]));}
- s.log.push({at:new Date().toISOString(),turn:s.turn,type:e.type,note,event:copy(e)});storeAutoma(s);validate(s);return s;
+ const entry={at:new Date().toISOString(),turn:s.turn,type:e.type,note,event:copy(e)};if(e.type==='preparationApply'){entry.preparation=preparationReceipt(state,s);entry.note+='／'+preparationImmigrationNote(entry.preparation);}s.log.push(entry);storeAutoma(s);validate(s);return s;
 }
 function isSolo(s){return s.playMode==='solo'&&s.records?.setup?.players===2&&s.automaMode==='Single'&&s.automaClass==='Working'&&!!s.playerCards;}
 function soloDeclaration(s,sides={},random=GR.forState(s,'event:electionDeclare')){
@@ -509,5 +522,5 @@ function advanceSolo(state,{random,limit=256,transitions=false}={}){
   throw Error('自動処理の上限に達しました。状態を確認してください');
  }catch(error){return result(error.message);}
 }
-const api={randomFor:GR.forState,previewProposal,isSolo,soloDeclaration,soloResolution,nextSoloEvent,advanceSolo,captureTransition,transitionView,randomCubeDraw,currentCheckSummary,catalog,humanClass,automaIds,middleInitial,freeAllowed,ACTIONS,CHECKS,initial,capitalistInitial,actionIds,checkIds,copy,rows,rank,locate,move,compress,validate,reduce,refillPlan,emergencyRefillPlan,politicalOptions,validatePlayerPolitics,bagCount,automaStance,voters,voteTotals,currentElection,randomDeck,IMMIGRATION_CARD_DATA,validImmigrationDeck,randomImmigrationDeck,drawImmigrationCards,EXPORT_CARD_DATA,BUSINESS_DEAL_DATA,validTradeDecks,randomTradeDecks,drawTradeCards};root.WCA=api;if(typeof module!=='undefined')module.exports=api;
+const api={randomFor:GR.forState,previewProposal,isSolo,soloDeclaration,soloResolution,nextSoloEvent,advanceSolo,captureTransition,transitionView,randomCubeDraw,currentCheckSummary,catalog,humanClass,automaIds,middleInitial,freeAllowed,ACTIONS,CHECKS,initial,capitalistInitial,actionIds,checkIds,copy,rows,rank,locate,move,compress,validate,reduce,refillPlan,emergencyRefillPlan,politicalOptions,validatePlayerPolitics,bagCount,automaStance,voters,voteTotals,currentElection,randomDeck,IMMIGRATION_CARD_DATA,IMMIGRATION_SKILL_NAMES,validImmigrationDeck,randomImmigrationDeck,drawImmigrationCards,EXPORT_CARD_DATA,BUSINESS_DEAL_DATA,validTradeDecks,randomTradeDecks,drawTradeCards};root.WCA=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
