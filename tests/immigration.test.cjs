@@ -3,7 +3,7 @@ require('../dist/boards.js');
 const E=require('../dist/engine.js'),{test}=require('node:test'),assert=require('node:assert/strict');
 
 const ordered=(...first)=>[...first,...Object.keys(E.IMMIGRATION_CARD_DATA).filter(id=>!first.includes(id))];
-const market=s=>WCA_COMPANIES.filter(d=>!d.tags.includes('Initial_Setup')&&['market','unbuilt'].includes(s.records.companies[d.id].status)).slice(0,4).map(d=>d.id);
+const market=s=>WCARecords.marketCandidates(s.records).slice(0,4).map(d=>d.id);
 const trade={exportCard:{name:'輸出A',offers:[{resource:'food',quantity:3,revenue:20},{resource:'food',quantity:8,revenue:50}]},businessDeals:[{name:'取引1',food:2,luxury:1,cost:20}]};
 
 test('immigration deck has the exact twenty-five-card class and skill composition',()=>{

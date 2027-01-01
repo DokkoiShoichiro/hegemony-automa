@@ -35,3 +35,5 @@
 [data-action-role=Working] .action-ballot-cube{background:#d83855}[data-action-role=Working] .action-card-cue{background:#f1e1e5;color:#8a3044}
 
 #actionCardPreview{position:fixed;z-index:10000;padding:0;border:1px solid #d2cbb6;border-radius:8px;background:#f3f1e8;color:#27343a;box-shadow:0 12px 35px #000b;overflow:auto;overscroll-behavior:contain}#actionCardPreview .action-card-hero{height:115px}#actionCardPreview .table-card-name{min-height:40px;font-size:.93rem}#actionCardPreview .table-card-rule{display:block!important;font-size:.8rem;line-height:1.55;padding:11px!important}#actionCardPreview .action-card-cue{font-size:.7rem;padding:6px}#actionCardPreview .action-card-requirement{font-size:.7rem;padding:6px}#actionCardPreview .action-card-requirement b{font-size:.65rem}#actionCardPreview .action-card-hero .table-card-top{font-size:.5rem!important}#actionCardPreview .action-card-legitimacy{font-size:.65rem}@media(max-height:650px){#actionCardPreview .action-card-hero{height:75px}}
+
+[data-action-role=Middle] .action-ballot-cube{background:#e2bd43}[data-action-role=Middle] .action-card-cue{background:#eee6c9;color:#685620}

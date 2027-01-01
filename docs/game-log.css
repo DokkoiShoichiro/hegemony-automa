@@ -63,3 +63,4 @@
 .game-log-changes>div>div>span{min-width:0;flex:1}.game-log-changes b{white-space:normal;overflow-wrap:anywhere;text-align:right;max-width:65%}
 #soloStage .game-log-entry{font-size:.8rem;line-height:1.25}@media(max-width:899px){#soloStage .game-log-entry{font-size:.7rem}}
 .log-trade-details{margin-top:12px;padding-top:5px;border-top:1px solid #68757b}.log-trade-details h4{font-size:.73rem;margin:8px 0}.log-export-offers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.log-export-offers>span{display:flex;gap:4px;align-items:center;font-size:.7rem}.log-export-offers .game-symbol{width:14px;height:14px}
+[data-log-owner=Middle]>.game-log-actor{color:#e4c35f}

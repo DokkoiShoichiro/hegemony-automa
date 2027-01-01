@@ -2,8 +2,8 @@
 'use strict';
 const classes={Working:'労働者',Capitalist:'資本家',Middle:'中産階級',State:'公共',Foreign:'海外'},industries={Food:'農業',Luxury:'ぜいたく品',Health:'医療',Education:'教育',Media:'メディア'},policies=['財政','労働市場','税制','医療','教育','貿易','移民'];
 const titles={BC:'企業を設立',SC:'企業を売却',SFM:'海外市場へ販売',LOB:'ロビー活動',AW:'労働者を配置',BGS:'商品・サービスを購入',STR:'ストライキ',DEM:'デモ',PB:'法案を提議',PRESSURE:'政治的圧力',SA:'特殊行動'};
-const playerEvents=new Set(['workingBasic','workingPolicy','workingLoan','workingSwap','playerBuild','playerPurchase','playerExport','playerSell','playerLobby','playerPressure','playerPolicy','playerWage','capitalistFree','playerCardReveal','playerCardEffect','playerCardContinue']);
-const valueKeys=['cash','revenue','capital','food','luxury','health','education','influence','prosperity','wealth','population','workerCount','vp','loans','freeTradeFood','freeTradeLuxury','foodPrice','luxuryPrice','healthPrice','educationPrice'],semantic=new Set(['start','action','freeAction','end','electionResolve','productionProduce','productionNeeds','productionImf','productionTaxes','scoringApply','preparationApply','gameEndApply']);
+const playerEvents=new Set(['middleBasic','middlePolicy','middleFree','policyPriceAdjust','workingBasic','workingPolicy','workingLoan','workingSwap','playerBuild','playerPurchase','playerExport','playerSell','playerLobby','playerPressure','playerPolicy','playerWage','capitalistFree','playerCardReveal','playerCardEffect','playerCardContinue']);
+const valueKeys=['consumedFood','consumedLuxury','consumedHealth','consumedEducation','cash','revenue','capital','food','luxury','health','education','influence','prosperity','wealth','population','workerCount','vp','loans','freeTradeFood','freeTradeLuxury','foodPrice','luxuryPrice','healthPrice','educationPrice'],semantic=new Set(['middleNeeds','middleAutomaFree','start','action','freeAction','end','electionResolve','productionProduce','productionNeeds','productionImf','productionTaxes','scoringApply','preparationApply','gameEndApply']);
 function changedValues(before,after){const out=[];for(const owner of ['Working','Capitalist','State','Middle'])for(const key of valueKeys){const a=before.personal?.[owner]?.values?.[key],b=after.personal?.[owner]?.values?.[key];if(Number.isFinite(a)&&Number.isFinite(b)&&a!==b)out.push({owner,key,before:a,after:b});}return out;}
 function workerChanges(before,after){const out=[];for(const [id,c] of Object.entries(after.companies||{})){const old=before.companies?.[id];if(!old)continue;for(let i=0;i<c.slots.length;i++){const a=old.slots[i],b=c.slots[i];if(a&&JSON.stringify(a)!==JSON.stringify(b))out.push({id,index:i,before:{...a},after:{...b}});}}return out;}
 function playerActions(before,after,entry,report){
@@ -15,8 +15,8 @@ function playerActions(before,after,entry,report){
    if(old.wage!==c.wage)out.push({kind:'wage',id,from:old.wage,to:c.wage});
    if(!old.machinery&&c.machinery)out.push({kind:'machinery',id});
    if(!old.strike&&c.strike)out.push({kind:'strike',id});
-   const quantity=report.workers.filter(x=>x.id===id&&x.after.owner==='Working'&&x.before.owner!==x.after.owner).length;if(quantity)out.push({kind:'workers',id,quantity});
-   const returned=report.workers.filter(x=>x.id===id&&x.before.owner==='Working'&&x.after.owner!==x.before.owner).length;if(returned)out.push({kind:'return-workers',id,quantity:returned});
+   const quantity=report.workers.filter(x=>x.id===id&&['Working','Middle'].includes(x.after.owner)&&(x.before.owner!==x.after.owner||x.before.skill!==x.after.skill)).length;if(quantity)out.push({kind:'workers',id,quantity});
+   const returned=report.workers.filter(x=>x.id===id&&['Working','Middle'].includes(x.before.owner)&&(x.after.owner!==x.before.owner||x.after.skill!==x.before.skill)).length;if(returned)out.push({kind:'return-workers',id,quantity:returned});
   }
  }
  const signature=x=>x&&[x.id,x.from,x.target,x.proposer].join('|'),oldBills=Object.entries(before.proposals||{}).map(([id,x])=>({id,...x})),oldQueue=before.phase==='election'?before.election?.queue||[]:[],seen=new Set([...oldBills,...oldQueue].map(signature));
@@ -52,6 +52,7 @@ function capture(before,after){
  for(const owner of ['Working','Capitalist','Middle']){const key=owner.toLowerCase()+'VotesOutside',x=a.common.values[key],y=b.common.values[key];if(Number.isFinite(x)&&Number.isFinite(y)&&x!==y)report.votes.push({owner,before:25-x,after:25-y});}
  for(const [id,c] of Object.entries(b.companies)){const old=a.companies[id];if(old&&(old.strike!==c.strike||old.status!==c.status))report.companies.push({id,strikeBefore:old.strike,strikeAfter:c.strike,statusBefore:old.status,statusAfter:c.status});}
  for(const key of ['health','education','influence']){const x=a.common.values[key],y=b.common.values[key];if(Number.isFinite(x)&&Number.isFinite(y)&&x!==y)report.public.push({key,before:x,after:y});}
+ if(entry.type==='action'&&entry.event?.plan?.action==='PB'&&report.owner==='Middle')report.proposalFrom=before.positions[entry.event.plan.id];
  if(a.common.tokens?.demonstration!==b.common.tokens?.demonstration)report.demonstration=!!b.common.tokens?.demonstration;
  if(player){report.owner=root.WCA.humanClass(before);report.actions=playerActions(before,after,entry,report);if(['playerCardEffect','playerCardContinue','playerCardReveal'].includes(entry.type)){const id=String(entry.event.cardUid||'').split('#')[0]||before.pendingPlayerCard?.cardId||after.lastPlayerCard?.id,definition=root.PlayerCards.definition(report.owner,id);if(definition)report.cardEffect={id,name:definition.name};}if(entry.type==='playerPurchase')report.purchase=JSON.parse(JSON.stringify(after.lastPurchase));if(entry.type==='playerExport')report.export=JSON.parse(JSON.stringify(after.lastExport));}
  report.wages=Object.entries(b.companies).filter(([id,c])=>a.companies[id]&&a.companies[id].wage!==c.wage&&c.status==='built').map(([id,c])=>({id,before:a.companies[id].wage,after:c.wage}));
@@ -86,6 +87,20 @@ function legacyWorkers(state,turn,history){
 }
 function describe(state,turn,history=[]){
  const entry=turn.action,p=entry.event?.plan||{},r=report(entry),legacy=r?null:legacyWorkers(state,turn,history),workers=r?.workers||legacy.workers,unions=r?.unions||legacy.unions,code=p.action||entry.note?.split(' ')[0],rows=[],targets=new Set();
+ if(r?.owner==='Middle'){
+  const name=id=>root.PlayerCards.companyDefinition(state.records,id)?.name_jp||id;
+  if(code==='BC'&&p.id){rows.push({kind:'text',text:name(p.id)+'を設立'});targets.add(p.id);}
+  if(code==='PB')rows.push({kind:'policy',id:p.id,from:r.proposalFrom||state.proposals[p.id]?.from,target:p.target,immediate:p.immediate,resolved:null});
+  if(code==='BGS'){for(const x of p.purchases||[])rows.push({kind:'purchase',source:x.source,resource:p.resource,quantity:x.qty,cost:x.qty*Number(x.price||0)});}
+  const grouped=new Map();for(const x of workers)if(['Working','Middle'].includes(x.after.owner)&&(x.before.owner!==x.after.owner||x.before.skill!==x.after.skill)){if(!grouped.has(x.id))grouped.set(x.id,[]);grouped.get(x.id).push(x);}
+  for(const [id,slots]of grouped){rows.push({kind:'workers',id,slots,quantity:slots.length});targets.add(id);}
+  for(const x of r.values.filter(x=>x.owner==='Middle'&&['cash','influence','vp','consumedFood','consumedHealth','consumedEducation','consumedLuxury'].includes(x.key)))rows.push({kind:'change',...x});
+  for(const x of r.votes)rows.push({kind:'votes',owner:x.owner,amount:x.after-x.before});
+  if(code==='SA')rows.unshift({kind:'text',text:root.MCAJudge.CARD_DATA[turn.card]?.special||entry.event.note||entry.note});
+  if(code==='SFM')for(const x of r.values.filter(x=>x.owner==='Middle'&&['food','luxury','health','education'].includes(x.key)&&x.after<x.before))rows.unshift({kind:'text',text:root.GameSymbols.names[x.key]+(x.before-x.after)+'を輸出'});
+  const free=turn.entries.filter(x=>x.type==='middleAutomaFree').map(x=>{const rr=report(x),used=rr?.values.find(v=>v.owner==='Middle'&&v.key.startsWith('consumed')&&v.after<v.before);return{resource:used?used.key[8].toLowerCase()+used.key.slice(9):'',quantity:used?used.before-used.after:0,prosperity:rr?.values.filter(v=>v.owner==='Middle'&&v.key==='prosperity').reduce((n,v)=>n+v.after-v.before,0)||0,result:rr};});
+  return {...turn,code,title:titles[code]||'中産階級の行動',rows,free,targets:[...targets],report:r,legacy:false};
+ }
  if(r?.owner==='Capitalist'){
   const name=id=>root.PlayerCards.companyDefinition(state.records,id)?.name_jp||id,deal=p.businessDeal||(p.specialType==='businessDeal'?p.deal:null);if(deal)rows.push({kind:'text',text:'商取引 '+deal.name+'：食料'+deal.food+'・ぜいたく品'+deal.luxury+'を'+deal.cost+'Vで購入（自由貿易区）'});
   if(code==='BC')for(const b of p.builds||[p]){rows.push({kind:'text',text:name(b.companyId)+'を設立'});if(b.companyId)targets.add(b.companyId);}
@@ -118,6 +133,6 @@ function describe(state,turn,history=[]){
  const title=code==='BGS'?({health:'医療を購入',education:'教育を購入',luxury:'ぜいたく品を購入'}[p.resource]||titles.BGS):titles[code]||'オートマの行動';
  return {...turn,code,title,rows,free,targets:[...targets],report:r,legacy:!r&&code==='AW'&&!!legacy.legacy};
 }
-function systemEvents(state,turn){if(!turn?.complete)return [];const end=turn.entries.findLast(x=>x.type==='end'),from=end?state.log.indexOf(end)+1:turn.id,next=turns(state).find(t=>t.id>turn.id);return state.log.slice(from,next?.id??state.log.length).filter(x=>x.event?.automatic&&(/^(production|scoring|preparation|gameEnd)/.test(x.type)||x.type==='electionResolve'));}
+function systemEvents(state,turn){if(!turn?.complete)return [];const end=turn.entries.findLast(x=>x.type==='end'),from=end?state.log.indexOf(end)+1:turn.id,next=turns(state).find(t=>t.id>turn.id);return state.log.slice(from,next?.id??state.log.length).filter(x=>x.event?.automatic&&(/^(production|scoring|preparation|gameEnd)/.test(x.type)||x.type==='electionResolve'||x.type==='middleNeeds'));}
 root.AutomaReport={capture,report,turns,describe,systemEvents,classes,industries,policies,titles};
 })(globalThis);

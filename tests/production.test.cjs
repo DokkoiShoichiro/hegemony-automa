@@ -2,7 +2,7 @@ require('../dist/companies.js');require('../dist/boards.js');
 const E=require('../dist/engine.js'),{test}=require('node:test'),assert=require('node:assert/strict');
 function setup(){return E.reduce(E.initial(),{type:'setup',players:2,immigrant:'',market:[],confirmed:true});}
 function production(){const s=setup();s.turn=5;s.phase='player';return E.reduce(s,{type:'playerEnd'});}
-function preparationPlan(s){return {market:WCA_COMPANIES.filter(d=>!d.tags.includes('Initial_Setup')&&['market','unbuilt'].includes(s.records.companies[d.id].status)).slice(0,4).map(d=>d.id),immigration:['Gray']};}
+function preparationPlan(s){return {market:WCA_COMPANIES.filter(d=>!d.tags.includes('Initial_Setup')&&s.records.companies[d.id].status==='unbuilt').slice(0,4).map(d=>d.id),immigration:['Gray']};}
 const trade=()=>({exportCard:{name:'export',offers:[{resource:'food',quantity:3,revenue:20}]},businessDeals:[{name:'deal',food:2,luxury:0,cost:15}]});
 
 test('the fifth pair of turns enters Production and snapshots Labor Market policy',()=>{let s=production();assert.equal(s.phase,'production');assert.deepEqual(s.production,{step:'produce',laborPolicy:'B',wageDraws:[]});assert.equal(s.turn,5);});

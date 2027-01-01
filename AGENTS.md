@@ -10,7 +10,7 @@ For every code change:
 4. Run `npm run check-docs` and confirm that `docs/` matches `dist/`.
 5. Commit both the source changes and their generated `docs/` copies.
 
-Do not edit `docs/` directly. Do not remove rule-source notes or silently resolve ambiguous rules. Keep unsupported or unverified behavior explicit in the UI. The fully automated solo rules target two-player games with a human Working Class or Capitalist player and the opposing automa. Human action, voting, and mandatory food-purchase decisions remain explicit.
+Do not edit `docs/` directly. Do not remove rule-source notes or silently resolve ambiguous rules. Keep unsupported or unverified behavior explicit in the UI. The solo game supports two-player games with a human Working Class or Capitalist player, and three-player games with a human Working Class, Middle Class, or Capitalist player and two independent automata. Human action, voting, and mandatory food-purchase decisions remain explicit.
 
 The app has no runtime package dependencies. `npm start` serves `dist/` at `http://127.0.0.1:4173`. The main automated suite is `npm test`; browser scripts in `tests/*-browser.cjs` require Playwright as their first command-line argument and are optional unless the task changes UI behavior.
 

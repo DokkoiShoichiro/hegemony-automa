@@ -111,7 +111,7 @@ function inspect(s,trigger,mode='effect',commit,refresh){
  if(s.pendingPlayerCard)dialog.querySelector('[data-card-mode=basic]').disabled=true;
  dialog.querySelector('.table-card-close').onclick=close;dialog.addEventListener('cancel',event=>{event.preventDefault();close();});choose(mode);dialog.showModal();
 }
-function render(s,commit,refresh){if(root.WCA.isSolo(s)&&root.WCA.humanClass(s)==='Working')return root.WorkingTable.render(s,commit,refresh);
+function render(s,commit,refresh){if(root.WCA.isSolo(s)&&root.WCA.humanClass(s)!=='Capitalist')return root.WorkingTable.render(s,commit,refresh);
  placement=null;
  root.TablePolitics?.reset();root.TableExports?.reset();root.TableDeals?.reset();root.TablePlay?.reset();root.TableTrade?.reset();
  document.getElementById('soloTabletop')?.remove();document.body.classList.toggle('tabletop-game',root.WCA.isSolo(s));root.TablePlay?.display(s);if(!root.WCA.isSolo(s))return;
@@ -140,7 +140,7 @@ function render(s,commit,refresh){if(root.WCA.isSolo(s)&&root.WCA.humanClass(s)=
  }
  hand.addEventListener('change',event=>{if(event.target.matches('[name=playerCard]'))inspect(s,event.target,'effect',commit,refresh);});
  table.ondragover=event=>{if(event.dataTransfer.types.includes('text/plain')){event.preventDefault();event.dataTransfer.dropEffect='move';}};table.ondrop=event=>{const uid=event.dataTransfer.getData('text/plain'),input=[...hand.querySelectorAll('[name=playerCard]')].find(el=>el.value===uid);if(!input||input.disabled)return;event.preventDefault();event.stopPropagation();input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}));};
- root.TableExports?.render(s,table);root.TableDeals?.render(s,table,commit,refresh);
+ root.TableExports?.render(s,table);root.TableDeals?.render(s,table,commit,refresh);root.WorkingTable.threeBoard(s,table);
  if(s.priceAdjustment&&!s.voteReview){document.querySelectorAll('#playerHand input,[data-table-market],[data-table-deal],#tableFree,#playerEnd').forEach(b=>b.disabled=true);return;}
  let handled=root.TablePolitics?.render(s,table,commit,refresh);if(s.pendingPlayerCard&&!handled){const p=s.pendingPlayerCard,e=P.effects[p.cardId];if(e==='politicsFake'){root.TablePlay.begin(s,p.uid,e,commit,refresh);handled=true;}else if(e==='exportInsight'){root.TableTrade.begin(s,p.uid,e,commit,refresh);handled=true;}}if(s.pendingPlayerCard&&!handled)inspect(s,hand,'effect',commit,refresh);
 }

@@ -23,6 +23,7 @@ function forecast(s){
   const productionRecords=s.records.common.tokens?.demonstration&&s.aside.actions.DEM==='demonstration'?R.resolveDemonstration(s.records).records:s.records;
   const production=R.productionPreview(productionRecords),produced=R.applyProduction(productionRecords).preview.storage;next=E.reduce(next,{type:'productionProduce'});
   const needs=R.foodNeedPlan(next.records,next.positions[6]);next=E.reduce(next,{type:'productionNeeds',plan:needs});
+  if(root.MiddleClass?.hasMiddle(next.records)){const p=root.MiddleClass.foodPreview(next.records,next.positions),n=p.capitalistPrice<=p.foreignPrice?Math.min(p.shortage,p.capitalistStock):0;next=E.reduce(next,{type:'middleNeeds',plan:{Capitalist:n,Foreign:p.shortage-n}});}
   next=E.reduce(next,{type:'productionImf'});const imfChanged=Object.keys(s.positions).some(id=>s.positions[id]!==next.positions[id]);
   if(next.priceAdjustment)next=E.reduce(next,{type:'policyPriceAdjust',changes:[]});
   const tax=R.taxPreview(next.records,next.positions,next.production.laborPolicy);next=E.reduce(next,{type:'productionTaxes'});
@@ -44,7 +45,7 @@ function score(s){
 }
 function market(s){
  const r=s.records,cap=r.personal.Capitalist.values,w=r.personal.Working.values,imports=R.importPrices(s.positions[6]);
- return goods.map(key=>({key,price:cap[key+'Price'],stock:cap[key],freeTrade:key==='food'?cap.freeTradeFood:key==='luxury'?cap.freeTradeLuxury:0,capacity:R.capitalistStorageLimit(cap,key),freeCapacity:R.capitalistStorageLimit(cap,key,'freeTrade'),owned:w[key],need:Math.max(0,w.population-w[key]),competitorPrice:imports[key]?imports[key].base+imports[key].tariff:({A:0,B:5,C:10})[s.positions[key==='health'?4:5]],competitorStock:imports[key]?null:r.common.values[key],competitor:imports[key]?'海外':'公共'}));
+ return goods.map(key=>({key,price:cap[key+'Price'],stock:cap[key],freeTrade:key==='food'?cap.freeTradeFood:key==='luxury'?cap.freeTradeLuxury:0,capacity:R.capitalistStorageLimit(cap,key),freeCapacity:R.capitalistStorageLimit(cap,key,'freeTrade'),owned:w[key],need:Math.max(0,w.population-w[key]),competitorPrice:imports[key]?imports[key].base+imports[key].tariff:({A:0,B:5,C:10})[s.positions[key==='health'?4:5]],competitorStock:imports[key]?null:r.common.values[key],competitor:imports[key]?'海外':'公共',...(root.MiddleClass?.hasMiddle(r)?{middlePrice:r.personal.Middle.values[key+'Price'],middleStock:r.personal.Middle.values[key]}:{})}));
 }
 root.SoloInfo={invalidate:s=>cache.delete(s),bag,company,forecast,policy,score,market,goods};
 })(globalThis);
