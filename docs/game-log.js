@@ -48,7 +48,7 @@ function playerSummary(s,entry){if(M.report(entry)?.owner==='Working'||entry.eve
  if(['playerBuild','playerSell','playerWage'].includes(entry.type))parts.push(esc(name(s,e.id)));
  if(entry.type==='policyPriceAdjust'){for(const x of e.changes||[])parts.push(goods(x.resource,'')+' '+money(x.price));if(!e.changes?.length)parts.push('据え置き');}
  if(entry.type==='playerWage')parts.push(esc(e.wage));
- if(entry.type==='playerPurchase'){const x=r?.purchase;if(x){if(x.food)parts.push(goods('food',x.food));if(x.luxury)parts.push(goods('luxury',x.luxury));}else parts.push(esc((entry.note||'').split('（')[0].replace(/^資本家が/,'')));}
+ if(entry.type==='playerPurchase'){const x=r?.purchase;if(x){if(x.food)parts.push(goods('food',x.food));if(x.luxury)parts.push(goods('luxury',x.luxury));parts.push(x.destination==='freeTrade'?'自由貿易区':x.destination==='mixed'?'倉庫を分割':'通常倉庫');parts.push('関税 '+money(x.tariff));for(const k of ['food','luxury'])if(x.lost?.[k])parts.push('超過 '+goods(k,x.lost[k]));}else parts.push(esc((entry.note||'').split('（')[0].replace(/^資本家が/,'')));}
  if(entry.type==='playerExport'){if(r?.export)for(const x of r.export.shipments)parts.push(goods(x.resource,x.quantity));else parts.push('海外市場へ販売');}
  if(entry.type==='playerPolicy'){const proposal=r?.actions?.find(x=>x.kind==='proposal');parts.push(esc(actionText(s,proposal||{kind:'proposal',id:e.id,to:e.position,immediate:e.immediate})));}
  if(entry.type==='playerLobby')parts.push(goods('influence',3));
@@ -67,7 +67,20 @@ function playerSummary(s,entry){if(M.report(entry)?.owner==='Working'||entry.eve
 }
 const skills=root.WCA.IMMIGRATION_SKILL_NAMES;
 function skillCounts(list,base={}){const counts={...base};for(const skill of list)counts[skill]=(counts[skill]||0)+1;return counts;}
-function workerBadges(owner,counts){return Object.entries(counts).filter(([skill,n])=>skills[skill]&&Number.isSafeInteger(n)&&n>0).map(([skill,n])=>`<span class="log-worker-badge">${root.CompanyCards?.meeple(owner,skill,false)||root.WCARecords.workerIcon(owner,skill)}<span>${esc(skills[skill])}×${n}</span></span>`).join(' ');}
+function workerBadges(owner,counts,committed=false){return Object.entries(counts).filter(([skill,n])=>skills[skill]&&Number.isSafeInteger(n)&&n>0).map(([skill,n])=>`<span class="log-worker-badge">${root.CompanyCards?.meeple(owner,skill,committed)||root.WCARecords.workerIcon(owner,skill)}<span>${esc(skills[skill])}×${n}</span></span>`).join(' ');}
+function initialRecord(s,entry){const p=entry.initialImmigration;if(p)return p;const setup=s.records?.setup;if(!setup)return null;const workingCards=setup.immigrationCards||[setup.immigrationCard].filter(Boolean),middleCards=setup.middleImmigrationCards||[],workingSkills=workingCards.length?workingCards.map(c=>c.Working):setup.immigrant?[setup.immigrant]:[];return workingSkills.length?{workingCards,middleCards,workingSkills,middleSkills:middleCards.map(c=>c.Middle)}:null;}
+function initialSummary(p){return ['Working','Middle'].filter(owner=>(owner==='Working'?p.workingSkills:p.middleSkills)?.length).map(owner=>esc(M.classes[owner])+' '+workerBadges(owner,skillCounts(owner==='Working'?p.workingSkills:p.middleSkills))).join(' ／ ');}
+function tradeDetails(trade){if(!trade)return '';return '<section class="log-trade-details"><h4>輸出カード</h4><div class="log-export-offers">'+(trade.exportCard?.offers||[]).map(o=>`<span>${goods(o.resource,o.quantity)} → ${money(o.revenue)}</span>`).join('')+'</div><h4>商取引カード</h4>'+(root.TableDeals?.publicCards(trade)||((trade.businessDeals||[]).map(d=>esc(d.name)+' '+goods('food',d.food)+' '+goods('luxury',d.luxury)+' '+money(d.cost)).join(' ／ ')||'なし'))+'</section>';}
+function initialDetails(p,trade,expanded=false){return `<details class="game-log-preparation" ${expanded?'open':''}><summary>開始時に増えた労働者</summary><div class="game-log-preparation-body">${initialSummary(p)}${tradeDetails(trade)}</div></details>`;}
+function workerFacts(s,reports){const out=[],pool=new Map(),workers=new Map();for(const r of reports.filter(Boolean)){
+ for(const x of r.pool||[]){const delta=x.after-x.before,allocated=delta<0&&(r.workers||[]).some(w=>w.after.owner===x.owner&&w.before.owner!==x.owner&&w.after.skill===x.skill);if(!allocated&&delta){const key=[x.owner,x.skill,delta>0].join('|'),old=pool.get(key);pool.set(key,{...x,delta:(old?.delta||0)+delta});}}
+ for(const w of r.workers||[])if(w.after.owner!=='empty'&&(w.before.owner!==w.after.owner||w.before.skill!==w.after.skill)){const key=[w.id,w.before.owner,w.before.skill,w.after.owner,w.after.skill,w.after.committed].join('|'),old=workers.get(key);workers.set(key,{...w,count:(old?.count||0)+1});}
+ for(const u of r.unions||[])out.push(esc(M.industries[u.industry])+'組合 '+(u.active?'設立':'解散'));
+ for(const w of r.wages||[])out.push(esc(name(s,w.id))+' 賃金 '+(w.before==='unknown'?esc(w.after)+'に設定':esc(w.before)+'→'+esc(w.after)));
+ }const tail=out.splice(0);for(const x of pool.values())out.push(esc(M.classes[x.owner])+' 失業 '+workerBadges(x.owner,{[x.skill]:Math.abs(x.delta)})+' '+(x.delta>0?'追加':'減少'));
+ for(const w of workers.values()){const from=w.before.owner==='empty'?'空き':(skills[w.before.skill]||w.before.skill);out.push(esc(name(s,w.id))+' '+esc(from)+'→'+workerBadges(w.after.owner,{[w.after.skill]:w.count},!!w.after.committed)+(w.after.committed?' 誓約':''));}
+ return [...new Set([...out,...tail])].join(' · ');}
+
 function normalizePreparation(p,round,middleActive=false){
  if(!p||!['A','B','C'].includes(p.policy||p.policies?.immigration))return null;
  const policy=p.policy||p.policies.immigration,count=({A:0,B:1,C:2})[policy],validSkills=list=>Array.isArray(list)&&list.length===count&&list.every(skill=>Object.hasOwn(skills,skill));
@@ -77,7 +90,7 @@ function normalizePreparation(p,round,middleActive=false){
  const addedWorkers={};for(const owner of ['Working',...(middleActive?['Middle']:[])]){const stored=p.addedWorkers?.[owner];if(stored&&Object.entries(stored).every(([skill,n])=>Object.hasOwn(skills,skill)&&Number.isSafeInteger(n)&&n>=0))addedWorkers[owner]={...stored};}
  addedWorkers.Working??=skillCounts(workingSkills,{Gray:2});if(middleActive&&Object.hasOwn(skills,p.Middle?.skill))addedWorkers.Middle??=skillCounts(middleCards.map(c=>c.Middle),skillCounts([p.Middle.skill],{Gray:1}));
  const targetRound=p.round??round;if(!Number.isInteger(targetRound)||targetRound<2||targetRound>5)return null;
- return {round:targetRound,policy,count,workingCards,workingSkills,middleActive,middleCards,addedWorkers};
+ return {round:targetRound,policy,count,workingCards,workingSkills,middleActive,middleCards,addedWorkers,trade:p.trade};
 }
 function preparationRecord(s,id,snapshots){
  const entry=s.log[id];if(entry.preparation)return normalizePreparation(entry.preparation,entry.preparation.round);
@@ -89,26 +102,29 @@ function preparationSummary(p){if(!p)return '移民カード：記録なし';if(
 function preparationDetails(p,expanded=false){
  if(!p)return '<p class="game-log-detail-note">この準備フェイズの移民カードの詳細は未記録です。</p>';
  const list=(owner,cards)=>`<section><h4>${esc(M.classes[owner])}</h4>${cards?`<ol class="log-immigration-cards">${cards.map((c,i)=>`<li data-immigration-card="${esc(c.id)}" data-immigration-owner="${owner}"><small>${i+1}枚目</small>${workerBadges(owner,{[c[owner]]:1})}</li>`).join('')}</ol>`:`<p>カードIDの記録なし · ${workerBadges(owner,skillCounts(p.workingSkills))}</p>`}</section>`;
- return `<details class="game-log-preparation" ${expanded?'open':''}><summary>移民カード ${p.count}枚 · 政策7${p.policy}</summary><div class="game-log-preparation-body">${p.count?list('Working',p.workingCards)+(p.middleActive?list('Middle',p.middleCards):''):'<p>政策7Aのため、移民カードのドローなし</p>'}<div class="log-preparation-added"><h4>追加労働者 <small>通常追加を含む</small></h4>${Object.entries(p.addedWorkers).map(([owner,counts])=>`<div data-immigration-added="${owner}"><span>${esc(M.classes[owner])}</span>${workerBadges(owner,counts)}</div>`).join('')}</div></div></details>`;
+ return `<details class="game-log-preparation" ${expanded?'open':''}><summary>移民カード ${p.count}枚 · 政策7${p.policy}</summary><div class="game-log-preparation-body">${p.count?list('Working',p.workingCards)+(p.middleActive?list('Middle',p.middleCards):''):'<p>政策7Aのため、移民カードのドローなし</p>'}<div class="log-preparation-added"><h4>追加労働者 <small>通常追加を含む</small></h4>${Object.entries(p.addedWorkers).map(([owner,counts])=>`<div data-immigration-added="${owner}"><span>${esc(M.classes[owner])}</span>${workerBadges(owner,counts)}</div>`).join('')}</div>${tradeDetails(p.trade)}</div></details>`;
 }
 function items(s,snapshots=[]){
  const ai=new Map(M.turns(s).map(t=>[t.actionIndex,t])),out=[];let round=1;
  for(let id=0;id<s.log.length;id++){
-  const entry=s.log[id],r=M.report(entry);if(entry.type==='setup'){out.length=0;round=1;continue;}const turn=ai.get(id);
+  const entry=s.log[id],r=M.report(entry);if(entry.type==='setup'){out.length=0;round=1;const initial=initialRecord(s,entry);if(initial)out.push({id,owner:'System',round:1,turn:1,title:'開始時の移民',summary:initialSummary(initial),initial,trade:entry.startingTrade});continue;}const turn=ai.get(id);
   if(turn){const view=M.describe(s,turn,snapshots);out.push({id,owner:view.report?.owner||'Working',round:view.round,turn:view.turn,title:view.title,summary:aiSummary(s,view),automaTurn:view.id});}
   else if(playerTitles[entry.type]&&!(entry.type==='freeAction'&&entry.event?.automatic))out.push({id,owner:r?.owner||((entry.type.startsWith('working')||entry.type==='freeAction')?'Working':'Capitalist'),round:r?.round||round,turn:r?.turn||entry.turn,...playerSummary(s,entry)});
   else if(systemTitles[entry.type]){
    if(entry.type==='productionImf'&&entry.note==='IMF介入なし')continue;
    let parts=[];
-   if(entry.type==='electionResolve'&&r?.election?.proposal){const x=r.election;parts=[esc(M.policies[Number(x.proposal.id)-1])+'→'+esc(x.proposal.target),x.passed?'可決':'否決'];}
-   else if(entry.type==='productionProduce'||entry.type==='productionTaxes'){for(const owner of ['Capitalist','Working']){const cash=cost(r,owner);if(cash)parts.push(esc(M.classes[owner])+' '+money(signed(cash)));}}
+   if(entry.type==='electionResolve'&&r?.election?.proposal){const x=r.election;parts=[esc(M.policies[Number(x.proposal.id)-1])+'→'+esc(x.proposal.target),x.passed?'可決':'否決'];for(const owner of ['Capitalist','Working']){const benefits=outcome(r,owner);if(benefits.length)parts.push(esc(M.classes[owner])+' '+join(benefits));}}
+   else if(entry.type==='productionProduce'||entry.type==='productionTaxes'){for(const owner of ['Capitalist','Working']){const cash=cost(r,owner);if(cash)parts.push(esc(M.classes[owner])+' '+money(signed(cash)));const benefits=outcome(r,owner);if(benefits.length)parts.push(esc(M.classes[owner])+' '+join(benefits));}}
    else for(const owner of ['Capitalist','Working']){const benefits=outcome(r,owner);if(benefits.length)parts.push(esc(M.classes[owner])+' '+join(benefits));}
+   if(entry.type==='productionProduce'&&r){for(const x of r.values.filter(x=>['food','luxury','health','education','influence'].includes(x.key)&&x.after>x.before))parts.push(esc(M.classes[x.owner])+' '+goods(x.key,'＋'+(x.after-x.before)));for(const x of r.public||[])if(x.after!==x.before)parts.push('公共 '+goods(x.key,signed(x.after-x.before)));}
+   if(entry.type==='productionNeeds'){const need=r?.needs||entry.event?.plan;if(need?.capitalist)parts.push('資本家から '+goods('food',need.capitalist));if(need?.foreign)parts.push('海外から '+goods('food',need.foreign));const cash=cost(r,'Working');if(cash)parts.push(money(signed(cash)));}
    if(!parts.length&&entry.type==='productionNeeds'){const paid=entry.note?.match(/支払(\d+)/)?.[1];parts.push('労働者'+(paid?' '+money(-Number(paid)):''));}
    const preparation=entry.type==='preparationApply'?preparationRecord(s,id,snapshots):undefined;if(entry.type==='preparationApply')parts.unshift(preparationSummary(preparation));
    out.push({id,owner:'System',round:preparation?.round||(entry.type==='preparationApply'?(r?.round||round)+1:r?.round||round),turn:entry.type==='preparationApply'?1:r?.turn||entry.turn,title:systemTitles[entry.type],summary:join(parts),...(entry.type==='preparationApply'?{preparation}: {})});
   }
   if(entry.type==='preparationApply')round++;
  }
+ for(const row of out){if(row.initial||row.preparation)continue;const turn=ai.get(row.id),reports=turn?turn.entries.map(M.report):[M.report(s.log[row.id])],facts=workerFacts(s,reports);if(facts)row.summary=join([facts,row.summary]);}
  return out;
 }
 function rowHtml(x){return `<button type="button" class="game-log-entry" data-log-entry="${x.id}" data-log-owner="${x.owner}"><span class="game-log-actor">${x.owner==='System'?'共通':M.classes[x.owner]}</span><span class="game-log-message"><b>${esc(x.title)}</b>${x.summary?'<span class="game-log-outcome">'+x.summary+'</span>':''}${x.cardName?`<small class="game-log-card">${esc(x.cardName)}</small>`:''}</span></button>`;}
@@ -119,6 +135,10 @@ function changeDetails(entry){
  const lines=[];for(const v of r.values)lines.push(`<div><span>${esc(M.classes[v.owner]||v.owner)} · ${S.names[v.key]?S.icon(v.key):esc(labels[v.key]||v.key)}</span><b>${v.before} <i>→</i> ${v.after}</b></div>`);
  for(const v of r.votes)lines.push(`<div><span>${esc(M.classes[v.owner])} · 投票袋</span><b>${v.before} <i>→</i> ${v.after}個</b></div>`);
  for(const v of r.workers){const label=x=>x.owner==='empty'?'空き':(M.classes[x.owner]||x.owner)+' '+(root.WCA.IMMIGRATION_SKILL_NAMES[x.skill]||x.skill)+(x.committed?'（誓約）':'');lines.push(`<div><span>${esc(logState?name(logState,v.id):v.id)} · 枠${v.index+1}</span><b>${esc(label(v.before))} <i>→</i> ${esc(label(v.after))}</b></div>`);}
+ for(const v of r.pool||[])lines.push(`<div><span>${esc(M.classes[v.owner])} · 失業 ${esc(skills[v.skill]||v.skill)}</span><b>${v.before} <i>→</i> ${v.after}人</b></div>`);
+ for(const v of r.unions||[])lines.push(`<div><span>${esc(M.industries[v.industry])}組合</span><b>${v.active?'設立':'解散'}</b></div>`);
+ for(const v of r.wages||[])lines.push(`<div><span>${esc(logState?name(logState,v.id):v.id)} · 賃金</span><b>${esc(v.before==='unknown'?'未設定':v.before)} <i>→</i> ${esc(v.after)}</b></div>`);
+ for(const v of r.public||[])lines.push(`<div><span>公共 ${S.icon(v.key)}</span><b>${v.before} <i>→</i> ${v.after}</b></div>`);
  for(const v of r.policies||[])lines.push(`<div><span>${esc(M.policies[Number(v.id)-1])}</span><b>${esc(v.from)} <i>→</i> ${esc(v.to)}</b></div>`);
  return lines.length?'<details class="game-log-changes"><summary>数値の変化</summary><div>'+lines.join('')+'</div></details>':'';
 }
@@ -126,7 +146,7 @@ function open(selected=null){
  root.ScenePlayback?.finish();close();opener=document.activeElement;dialog=document.createElement('dialog');dialog.id='gameLogDialog';dialog.setAttribute('aria-label','行動ログ');
  const rounds=[...new Set(rows.map(x=>x.round))].sort((a,b)=>b-a);dialog.innerHTML='<header><h2>行動ログ</h2><button type="button" aria-label="閉じる">×</button></header><nav class="game-log-filters" aria-label="ログの絞り込み"><select aria-label="ラウンド"><option value="">全ラウンド</option>'+rounds.map(n=>`<option value="${n}">ラウンド ${n}</option>`).join('')+'</select><select aria-label="実行者"><option value="">全員</option><option value="Capitalist">資本家</option><option value="Working">労働者</option><option value="System">共通処理</option></select><input type="search" aria-label="ログを検索" placeholder="カード・企業・政策を検索"></nav><div class="game-log-history"></div>';document.body.append(dialog);dialog.querySelector('header button').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
  const [round,owner]=dialog.querySelectorAll('select'),search=dialog.querySelector('input');
- function paint(){let last=null;const list=rows.slice().reverse().filter(x=>(!round.value||x.round===Number(round.value))&&(!owner.value||x.owner===owner.value)&&(!search.value||[x.title,x.cardName,x.summary.replace(/<[^>]*>/g,'')].join(' ').includes(search.value.trim())));dialog.querySelector('.game-log-history').innerHTML=list.map(x=>{const heading=x.round!==last?`<h3 class="game-log-round">ラウンド ${x.round}</h3>`:'';last=x.round;return heading+`<article data-log-history="${x.id}"><small>R${x.round} · ${Object.hasOwn(x,'preparation')?'準備':x.turn+'手番'}</small>${rowHtml(x)}${Object.hasOwn(x,'preparation')?preparationDetails(x.preparation,x.id===selected):changeDetails(logState.log[x.id])}</article>`;}).join('')||'<p class="game-log-empty">該当する記録はありません</p>';
+ function paint(){let last=null;const list=rows.slice().reverse().filter(x=>(!round.value||x.round===Number(round.value))&&(!owner.value||x.owner===owner.value)&&(!search.value||[x.title,x.cardName,x.summary.replace(/<[^>]*>/g,'')].join(' ').includes(search.value.trim())));dialog.querySelector('.game-log-history').innerHTML=list.map(x=>{const heading=x.round!==last?`<h3 class="game-log-round">ラウンド ${x.round}</h3>`:'';last=x.round;return heading+`<article data-log-history="${x.id}"><small>R${x.round} · ${x.initial?'開始時':Object.hasOwn(x,'preparation')?'準備':x.turn+'手番'}</small>${rowHtml(x)}${x.initial?initialDetails(x.initial,x.trade,x.id===selected):Object.hasOwn(x,'preparation')?preparationDetails(x.preparation,x.id===selected):changeDetails(logState.log[x.id])}</article>`;}).join('')||'<p class="game-log-empty">該当する記録はありません</p>';
  for(const button of dialog.querySelectorAll('[data-log-entry]'))button.onclick=()=>{const row=rows.find(x=>x.id===Number(button.dataset.logEntry));if(row?.automaTurn!==undefined){close();root.AutomaReportUi.open(row.automaTurn);}else{const detail=button.closest('[data-log-history]').querySelector('details');if(detail)detail.open=!detail.open;}};
  if(selected!==null){const article=dialog.querySelector(`[data-log-history="${selected}"]`);const detail=article?.querySelector('details');if(detail)detail.open=true;article?.scrollIntoView({block:'center'});}}
  round.onchange=owner.onchange=search.oninput=()=>{selected=null;paint();};paint();dialog.showModal();dialog.querySelector('header button').focus({preventScroll:true});if(selected!==null)dialog.querySelector(`[data-log-history="${selected}"]`)?.scrollIntoView({block:'center'});
@@ -139,5 +159,5 @@ function render(s,snapshots=[]){
  // The compact log replaces transient receipts, including on phones.
  document.getElementById('soloStageFeedback')?.replaceChildren();
 }
-root.GameLog={items,render,open,close,preparationDetails,changeDetails};
+root.GameLog={items,render,open,close,preparationDetails,changeDetails,workerFacts};
 })(globalThis);

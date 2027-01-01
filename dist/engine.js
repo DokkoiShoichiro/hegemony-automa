@@ -18,12 +18,13 @@ const IMMIGRATION_CARD_DATA=Object.fromEntries(IMMIGRATION_SKILLS.flatMap(skill=
  ...Array.from({length:3},(_,i)=>{const id=`M-${skill}-${i+1}`;return[id,{id,Working:'Gray',Middle:skill}];})
 ]));
 const IMMIGRATION_SKILL_NAMES={Gray:'未熟練',Green:'農業',Blue:'ぜいたく品',White:'医療',Orange:'教育',Purple:'メディア'};
+function initialImmigrationReceipt(s){const p=s.records?.setup;if(!p)return null;const workingCards=p.immigrationCards||[p.immigrationCard].filter(Boolean),middleCards=p.middleImmigrationCards||[],workingSkills=workingCards.length?workingCards.map(c=>c.Working):p.immigrant?[p.immigrant]:[];if(!workingSkills.length)return null;return {version:1,workingCards:copy(workingCards),middleCards:copy(middleCards),workingSkills,middleSkills:middleCards.map(c=>c.Middle)};}
 function preparationReceipt(before,after){
  const p=after.lastPreparation,addedWorkers={};
  for(const owner of ['Working','Middle'])if(after.records.participants[owner]!=='absent'){
   addedWorkers[owner]={};for(const skill of Object.keys(IMMIGRATION_SKILL_NAMES)){const n=Number(after.records.common.unemployed[owner][skill]||0)-Number(before.records.common.unemployed[owner][skill]||0);if(n>0)addedWorkers[owner][skill]=n;}
  }
- return {version:1,round:after.round,policy:p.policies.immigration,immigration:copy(p.immigration),immigrationCards:copy(p.immigrationCards),middleImmigrationCards:copy(p.middleImmigrationCards),middleActive:after.records.participants.Middle!=='absent',addedWorkers};
+ return {version:1,round:after.round,policy:p.policies.immigration,immigration:copy(p.immigration),immigrationCards:copy(p.immigrationCards),middleImmigrationCards:copy(p.middleImmigrationCards),middleActive:after.records.participants.Middle!=='absent',addedWorkers,trade:copy(p.trade)};
 }
 function preparationImmigrationNote(p){
  const list=(cards,owner)=>cards.map((c,i)=>(i+1)+'枚目 '+IMMIGRATION_SKILL_NAMES[c[owner]]).join('・');
@@ -446,7 +447,7 @@ function reduceEvent(state,e){requireThat(!state.voteReview||['electionContinue'
  if(s.pendingPublicSector&&s.phase!=='publicSector'){s.pendingPublicSector.returnPhase=s.phase;s.phase='publicSector';}
  if(root.StatePlayer?.active(s))for(const id of root.StatePlayer.CLASSES){const k=root.StatePlayer.keys[id];s.records.personal.State.values[k]=Math.max(1,Math.min(10,s.records.personal.State.values[k]));}
  if(state.records?.common.tokens?.demonstration&&s.records?.common.tokens?.demonstration){const built=Object.entries(s.records.companies).some(([id,c])=>c.status==='built'&&state.records.companies[id]?.status!=='built'&&c.slots.some(x=>x.owner==='Working'));if(built&&!root.WCARecords.demonstrationStatus(s.records).eligible){s.records.common.tokens.demonstration=false;withAutoma(s,'Working',()=>{if(s.aside.actions.DEM==='demonstration')place(s,'actions','DEM',0);});note+='（デモ解消）';}}
- const entry={at:new Date().toISOString(),turn:s.turn,type:e.type,note,event:copy(e)};if(e.type==='preparationApply'){entry.preparation=preparationReceipt(state,s);entry.note+='／'+preparationImmigrationNote(entry.preparation);}s.log.push(entry);storeAutoma(s);validate(s);return s;
+ const entry={at:new Date().toISOString(),turn:s.turn,type:e.type,note,event:copy(e)};if(e.type==='setup'){entry.initialImmigration=initialImmigrationReceipt(s);entry.startingTrade=copy(s.records.trade);if(entry.initialImmigration)entry.note+='／開始時の移民：'+entry.initialImmigration.workingSkills.map(k=>IMMIGRATION_SKILL_NAMES[k]).join('・');}if(e.type==='preparationApply'){entry.preparation=preparationReceipt(state,s);entry.note+='／'+preparationImmigrationNote(entry.preparation);}s.log.push(entry);storeAutoma(s);validate(s);return s;
 }
 function isSolo(s){return s.playMode==='solo'&&s.records?.setup?.players===2&&s.automaMode==='Single'&&['Working','Capitalist'].includes(s.automaClass)&&s.records.participants[s.automaClass]==='automa'&&s.records.participants[s.automaClass==='Working'?'Capitalist':'Working']==='human'&&!!s.playerCards;}
 function soloDeclaration(s,sides={},random=GR.forState(s,'event:electionDeclare')){

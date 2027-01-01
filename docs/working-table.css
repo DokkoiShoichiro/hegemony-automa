@@ -8,3 +8,5 @@
 .working-price-row>.game-symbol{flex:none}.working-info-open{background:#833b4b;color:#fff;border:1px solid #b9808c}
 
 #soloStage .working-player-info{min-height:0;overflow:auto;flex:1;scrollbar-width:thin}
+
+#soloStage .working-player-table>#tableDealCards{grid-area:deals;grid-column:1/-1}#soloStage .working-player-table>.table-market{grid-area:auto;grid-column:1/-1}.public-deal-cards{display:flex;gap:8px;flex-wrap:wrap;align-items:start}.public-deal-cards>article{width:100px;max-width:100%;padding:7px;border:1px solid #7d8b90;border-radius:5px;background:#30393f;color:#f2f0e6;box-sizing:border-box}.public-deal-cards article>div{display:flex;gap:7px;justify-content:center;padding:7px 3px;background:#008db7}.public-deal-cards article>div>span{display:flex;align-items:center;gap:3px}.public-deal-cards .game-symbol{width:17px;height:17px}.public-deal-cards article>small{display:block;font-size:.56rem;margin:3px 0}.public-deal-cards article>strong{display:block;text-align:center;font-size:.78rem;padding:5px}.public-deal-cards .game-money .game-symbol{width:10px;height:12px}

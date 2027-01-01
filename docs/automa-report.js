@@ -54,6 +54,8 @@ function capture(before,after){
  for(const key of ['health','education','influence']){const x=a.common.values[key],y=b.common.values[key];if(Number.isFinite(x)&&Number.isFinite(y)&&x!==y)report.public.push({key,before:x,after:y});}
  if(a.common.tokens?.demonstration!==b.common.tokens?.demonstration)report.demonstration=!!b.common.tokens?.demonstration;
  if(player){report.owner=root.WCA.humanClass(before);report.actions=playerActions(before,after,entry,report);if(['playerCardEffect','playerCardContinue','playerCardReveal'].includes(entry.type)){const id=String(entry.event.cardUid||'').split('#')[0]||before.pendingPlayerCard?.cardId||after.lastPlayerCard?.id,definition=root.PlayerCards.definition(report.owner,id);if(definition)report.cardEffect={id,name:definition.name};}if(entry.type==='playerPurchase')report.purchase=JSON.parse(JSON.stringify(after.lastPurchase));if(entry.type==='playerExport')report.export=JSON.parse(JSON.stringify(after.lastExport));}
+ report.wages=Object.entries(b.companies).filter(([id,c])=>a.companies[id]&&a.companies[id].wage!==c.wage&&c.status==='built').map(([id,c])=>({id,before:a.companies[id].wage,after:c.wage}));
+ if(entry.type==='productionNeeds')report.needs={...root.WCARecords.foodNeedPreview(a,before.positions[6]),capitalist:entry.event.plan?.capitalist||0,foreign:entry.event.plan?.foreign||0};
  entry.automaReport=report;
 }
 function report(entry){const r=entry?.automaReport;if(r?.actions!==undefined&&(!Array.isArray(r.actions)||!r.actions.every(x=>x&&typeof x.kind==='string')))return null;if(r?.version!==1||!Number.isInteger(r.round)||!Number.isInteger(r.turn)||!['values','workers','unions','votes','companies','public'].every(k=>Array.isArray(r[k])))return null;for(const list of [r.values,r.votes,r.public,r.pool||[]])if(!Array.isArray(list)||!list.every(x=>x&&Number.isFinite(x.before)&&Number.isFinite(x.after)))return null;if(!r.workers.every(x=>x&&typeof x.id==='string'&&Number.isInteger(x.index)&&x.before&&x.after&&typeof x.before.owner==='string'&&typeof x.after.owner==='string')||!r.unions.every(x=>x&&typeof x.industry==='string'&&typeof x.active==='boolean'))return null;return r;}
@@ -85,7 +87,7 @@ function legacyWorkers(state,turn,history){
 function describe(state,turn,history=[]){
  const entry=turn.action,p=entry.event?.plan||{},r=report(entry),legacy=r?null:legacyWorkers(state,turn,history),workers=r?.workers||legacy.workers,unions=r?.unions||legacy.unions,code=p.action||entry.note?.split(' ')[0],rows=[],targets=new Set();
  if(r?.owner==='Capitalist'){
-  const name=id=>root.PlayerCards.companyDefinition(state.records,id)?.name_jp||id;
+  const name=id=>root.PlayerCards.companyDefinition(state.records,id)?.name_jp||id,deal=p.businessDeal||(p.specialType==='businessDeal'?p.deal:null);if(deal)rows.push({kind:'text',text:'商取引 '+deal.name+'：食料'+deal.food+'・ぜいたく品'+deal.luxury+'を'+deal.cost+'Vで購入（自由貿易区）'});
   if(code==='BC')for(const b of p.builds||[p]){rows.push({kind:'text',text:name(b.companyId)+'を設立'});if(b.companyId)targets.add(b.companyId);}
   else if(code==='SC'){rows.push({kind:'text',text:name(p.companyId)+'を売却'});targets.add(p.companyId);}
   else if(code==='SFM')for(const sale of [...(p.bonusSales||[]),...(p.transactions||[])])rows.push({kind:'text',text:(root.GameSymbols.names[sale.resource]||sale.resource)+sale.quantity+'を輸出'});
