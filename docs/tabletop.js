@@ -15,11 +15,7 @@ function free(s,commit,refresh){
  const dialog=document.createElement('dialog');dialog.id='tableCardDialog';dialog.className='table-free-dialog';dialog.setAttribute('aria-label','フリーアクション');dialog.innerHTML='<button type="button" class="table-card-close" aria-label="卓に戻る">×</button>';
  opener=document.getElementById('tableFree');document.body.append(dialog);move(actions,dialog);actions.open=true;dialog.querySelector('.table-card-close').onclick=close;dialog.addEventListener('cancel',event=>{event.preventDefault();close();});dialog.showModal();
 }
-function art(id){
- const variant=[...id].reduce((n,c)=>n+c.charCodeAt(0),0)%3;
- return `<svg class="table-card-art" viewBox="0 0 160 105" aria-hidden="true"><circle cx="120" cy="27" r="18" fill="currentColor" opacity=".16"/><path d="M8 88H152M18 85V47L45 33V85M52 85V24H82V85M92 85V53L116 38V85M122 85V62H145V85" fill="none" stroke="currentColor" stroke-width="2"/><path d="M60 34H74M60 46H74M60 58H74M60 70H74M26 56H37M26 68H37M101 63H110M130 72H138" stroke="currentColor" opacity=".55" stroke-width="3"/>${variant===1?'<path d="m20 26 28-13 30 5 28-12" stroke="currentColor" stroke-width="2" fill="none"/>':variant===2?'<circle cx="25" cy="20" r="7" fill="currentColor" opacity=".3"/>':''}</svg>`;
-}
-function face(card,uid){return `<span class="table-card-top"><span>資本家</span><small>${esc(String(uid).split('#')[1]||'')}</small></span><strong class="table-card-name">${esc(card.name)}</strong>${art(card.id)}<span class="table-card-rule">${esc(card.effect)}</span><span class="table-card-bottom">HEGEMONY <i>◆</i></span>`;}
+function face(card,uid){return root.ActionCardFace.face(card,uid);}
 
 function build(s,uid,commit,refresh,companyId,options={}){
  close();
