@@ -1,0 +1,41 @@
+/* Recent actions stay outside the scrolling board and action workspaces. */
+#soloStage { --scene-log:calc(var(--log-count,1) * 24px + 10px); grid-template-rows:46px var(--scene-log) minmax(0,1fr) var(--scene-hand); }
+#soloStage #soloStageBoard,#soloStage #soloStageRail { grid-row:3; }
+#soloStage #soloStageHand,#soloStage #soloStageConfirm { grid-row:4; }
+#gameActionLog { position:relative; z-index:61; grid-column:1/-1; grid-row:2; display:flex; align-items:stretch; gap:5px; padding:4px 6px; border:1px solid #59616b; border-radius:7px; background:#24272ddd; }
+.game-log-recent { display:flex; flex:1; flex-direction:column; justify-content:center; gap:2px; min-width:0; overflow:hidden; }
+#soloStage .game-log-entry,.game-log-history .game-log-entry { display:flex; align-items:baseline; gap:8px; width:100%; min-height:21px; padding:2px 5px; margin:0; border:0; border-radius:3px; background:transparent; color:#e5e4df; text-align:left; font-size:.72rem; line-height:1.45; }
+.game-log-entry:hover,.game-log-entry:focus-visible { background:#ffffff0c!important; outline:1px solid #87929d; }
+.game-log-actor { flex:0 0 36px; color:#e8899c; font-size:.62rem; white-space:nowrap; }
+[data-log-owner=Capitalist]>.game-log-actor { color:#49bce9; }
+[data-log-owner=System]>.game-log-actor { color:#c9bdab; }
+.game-log-message { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.game-log-message>b { font-weight:650; }
+.game-log-message .game-symbol { width:16px; height:16px; vertical-align:middle; }
+.game-log-message .game-money>.game-symbol-vardis { width:.85em; height:1.05em; }
+#soloStage .game-log-open { flex:0 0 32px; align-self:center; min-height:32px; padding:4px; border:1px solid #606b77; background:#323740; color:#cfdae4; font-size:1rem; }
+.game-log-empty { padding:4px 8px; font-size:.72rem; color:#b9bdc5; }
+#gameLogDialog { width:min(760px,calc(100vw - 24px)); max-height:85dvh; padding:0; border:1px solid #74808c; border-radius:10px; background:#232932; color:#e7e8eb; }
+#gameLogDialog::backdrop { background:#070c15bc; }
+#gameLogDialog>header { display:flex; align-items:center; justify-content:space-between; max-width:none; margin:0; padding:10px 14px; border-bottom:1px solid #59616b; }
+#gameLogDialog h2 { margin:0; font-size:1rem; }
+#gameLogDialog header button { width:36px; min-height:36px; padding:4px; background:#3c444e; color:#eee; }
+.game-log-history { overflow:auto; max-height:calc(85dvh - 65px); padding:6px 12px; }
+.game-log-history article { padding:8px 0; border-bottom:1px solid #424c58; }
+.game-log-history article>small { margin-left:5px; color:#a6afb9; font-size:.62rem; }
+.game-log-history .game-log-message { white-space:normal; overflow:visible; }
+.game-log-history .game-log-entry { font-size:.8rem; padding:5px; }
+#scenePlaybackBar { top:calc(var(--scene-top,46px) + var(--scene-log) + 13px); }
+@media(max-width:899px) {
+ #soloStage { --scene-log:calc(var(--log-count,1) * 32px + 8px); grid-template-rows:var(--scene-top) 42px 40px var(--scene-log) minmax(0,1fr) var(--scene-hand) calc(50px + env(safe-area-inset-bottom,0px)); }
+ #soloStage #soloStageBoard { grid-row:5; }
+ #soloStage #soloStageHand { grid-row:6; }
+ #soloStage #soloStageConfirm { grid-row:7; }
+ #gameActionLog { grid-row:4; padding:3px 4px; }
+ #soloStage .game-log-entry { min-height:26px; padding:1px 2px; gap:4px; font-size:.64rem; }
+ #soloStage .game-log-message { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+ .game-log-actor { flex-basis:31px; font-size:.56rem; }
+ .game-log-message .game-symbol { width:14px; height:14px; }
+ #soloStage .game-log-open { flex-basis:28px; }
+ #soloStage #soloStageFocus,#soloStage #error,#soloStageIssue,#scenePlaybackBar { top:calc(var(--scene-top) + 102px + var(--scene-log)); }
+}

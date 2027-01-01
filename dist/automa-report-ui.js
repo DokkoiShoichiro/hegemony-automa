@@ -22,11 +22,7 @@ function render(state,snapshots=[]){
  close();current=state;history=snapshots;
  if(!root.WCA.isSolo(state))return;
  const turns=M.turns(state),last=turns.at(-1);if(!last)return;
- const view=M.describe(state,last,history),score=document.querySelector('#soloTabletop .table-score');if(!score)return;
- const header=document.createElement('div');header.className='automa-score-row';while(score.firstChild)header.append(score.firstChild);score.append(header);score.classList.add('automa-score');
- const panel=document.createElement('section');panel.id='automaTurnResult';panel.className='automa-turn-strip';panel.setAttribute('aria-label','直前の労働者オートマの手番');panel.dataset.reportTurn=String(view.id);panel.dataset.voting=String(state.phase==='election'&&view.code==='PB'&&!view.complete);
- panel.innerHTML=`<header><span class="automa-actor">労働者</span><strong>${esc(view.title)}</strong><small>R${view.round} · ${view.turn}手番</small><button type="button" id="automaTurnOpen">詳細・履歴 ↗</button></header><div class="automa-brief">${view.rows.slice(0,3).map(x=>`<span class="automa-chip">${row(x)}</span>`).join('')}${view.rows.length>3?`<span>ほか${view.rows.length-3}件</span>`:''}</div>${view.free.length?`<div class="automa-free-brief">${freeBrief(view)}</div>`:''}`;
- score.append(panel);panel.querySelector('button').onclick=()=>open();
+ const view=M.describe(state,last,history);
  for(const tile of document.querySelectorAll('[data-table-company]')){if(view.targets.includes(tile.dataset.tableCompany)){tile.classList.add('automa-affected');tile.dataset.automaAffected=view.code;}}
 }
 function close(){if(!dialog)return;dialog.close();dialog.remove();dialog=null;if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;}
@@ -39,6 +35,6 @@ function paint(){
  for(const button of dialog.querySelectorAll('[data-report-select]'))button.onclick=()=>{selected=Number(button.dataset.reportSelect);paint();};
  for(const button of dialog.querySelectorAll('[data-report-company]'))button.onclick=()=>{const id=button.dataset.reportCompany;close();root.TableInfo.open(current,'company',id);};
 }
-function open(){if(!current)return;close();opener=document.activeElement;selected=M.turns(current).at(-1)?.id??null;dialog=document.createElement('dialog');dialog.id='automaReportDialog';dialog.setAttribute('aria-label','労働者オートマの行動履歴');document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});paint();dialog.showModal();dialog.querySelector('.automa-journal-close').focus({preventScroll:true});}
+function open(turnId=null){if(!current)return;close();opener=document.activeElement;selected=turnId??M.turns(current).at(-1)?.id??null;dialog=document.createElement('dialog');dialog.id='automaReportDialog';dialog.setAttribute('aria-label','労働者オートマの行動履歴');document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});paint();dialog.showModal();dialog.querySelector('.automa-journal-close').focus({preventScroll:true});}
 root.AutomaReportUi={render,open,close};
 })(globalThis);

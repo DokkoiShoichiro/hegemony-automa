@@ -185,7 +185,7 @@ function render(){
  globalThis.MiddleClassUi?.decorate(state);applyPlayerFreeLocks();
  renderSoloStatus();
  renderSoloWorkspace();
- globalThis.Tabletop?.render(state,act,render);if(E.isSolo(state))globalThis.TablePlay?.result(state,history.at(-1));globalThis.TableStage?.render(state,history.at(-1));globalThis.AutomaReportUi?.render(state,history);
+ globalThis.Tabletop?.render(state,act,render);if(E.isSolo(state))globalThis.TablePlay?.result(state,history.at(-1));globalThis.TableStage?.render(state,history.at(-1));globalThis.AutomaReportUi?.render(state,history);globalThis.GameLog?.render(state,history);
  document.querySelectorAll('#flow > .source').forEach(p=>{const d=document.createElement('details');d.className='rule-detail';const summary=document.createElement('summary');summary.textContent='出典を確認';p.before(d);d.append(summary,p);});
 }
 function resumeSolo(){
