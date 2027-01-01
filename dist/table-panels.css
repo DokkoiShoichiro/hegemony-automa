@@ -1,0 +1,19 @@
+#soloStage { --scene-hand:170px; }
+#soloStage #soloStageHand { position:relative; display:flex; flex-direction:column; padding-top:0; }
+#soloStage #playerHand { min-height:0; flex:1; height:auto; }
+#soloStage #soloHandToggle { flex:0 0 25px; min-height:25px; margin:0; padding:3px 8px; border:0; border-bottom:1px solid #46566b; border-radius:0; background:#273341; color:#d7e3ed; text-align:left; font-size:.7rem; line-height:19px; }
+#soloStage #soloLogToggle { align-self:center; flex:0 0 auto; min-height:28px; margin:0; padding:3px 6px; border:1px solid #606b77; border-radius:4px; background:#323740; color:#cfdae4; font-size:.65rem; white-space:nowrap; }
+#soloStage[data-log-collapsed=true] { --scene-log:32px; }
+#soloStage[data-log-collapsed=true] #gameActionLog { justify-content:flex-end; padding:1px 5px; }
+#soloStage[data-log-collapsed=true] #gameLogRecent { display:none!important; }
+#soloStage[data-hand-collapsed=true] { --scene-hand:28px; }
+#soloStage[data-hand-collapsed=true] #playerHand { display:none!important; }
+#soloStage[data-hand-collapsed=true] #soloHandToggle { flex-basis:26px; border-bottom:0; }
+#soloStage [aria-expanded=false]:focus-visible { outline:2px solid #4ec7f2; outline-offset:-2px; }
+@media(max-width:899px) {
+ #soloStage { --scene-hand:142px; }
+ #soloStage.stage-acting { --scene-hand:76px; }
+ #soloStage[data-hand-collapsed=true] { --scene-hand:28px; }
+ #soloStage #soloLogToggle { min-height:26px; padding:2px 4px; font-size:.6rem; }
+ #soloStage[data-log-collapsed=true] { --scene-log:32px; }
+}

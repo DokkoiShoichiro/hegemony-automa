@@ -87,3 +87,93 @@
 .scene-state-footer { color:#cbbecf; }
 [data-solo-motion=reduced] .scene-track i,[data-solo-motion=reduced] .scene-playback-progress i { transition:none; }
 #soloStage[data-scene-playing] .intel-forecast { opacity:.35; }
+
+/* A transaction occupies the centre of the table at a readable scale. */
+#scenePlaybackVeil { position:fixed; z-index:62; pointer-events:none; background:#0b1019ba; border-radius:10px; }
+#scenePlaybackFocus { position:fixed; z-index:63; display:flex; flex-direction:column; overflow:visible; border:1px solid #a48c78; border-radius:12px; background:linear-gradient(130deg,#303540,#1e252e); box-shadow:0 18px 50px #000b; pointer-events:none; }
+#scenePlaybackFocus #scenePlaybackBar { position:relative; inset:auto; translate:none; flex:0 0 54px; width:100%; min-height:54px; padding:8px 12px; border:0; border-bottom:1px solid #8c646f; border-radius:11px 11px 0 0; box-shadow:none; }
+#scenePlaybackFocus #scenePlaybackBar strong { display:flex; align-items:center; gap:7px; font-size:1.1rem; }
+#scenePlaybackFocus #scenePlaybackBar strong>.game-symbol { width:30px; height:30px; }
+#scenePlaybackFocus .scene-playback-actor { font-size:.85rem; }
+#scenePlaybackFocus #scenePlaybackBar button { pointer-events:auto; min-height:38px; min-width:44px; font-size:1rem; }
+#scenePlaybackFocus #sceneActorMats { position:relative; inset:auto; translate:none; flex:1; min-height:0; width:100%; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:80px; padding:16px 24px; margin:0; border:0; border-radius:0; background:none; box-shadow:none; align-items:stretch; }
+#scenePlaybackFocus #sceneActorMats.one-actor { grid-template-columns:minmax(0,1fr); max-width:360px; align-self:center; }
+#scenePlaybackFocus .scene-actor { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:12px; border-top-width:5px; }
+#scenePlaybackFocus .scene-actor header { width:100%; justify-content:center; margin:0 0 10px; font-size:1.15rem; font-weight:650; }
+.scene-focus-wallet { font-size:2rem; font-weight:750; color:#fff0c0; line-height:1.2; }
+.scene-focus-wallet>.game-symbol { width:38px; height:38px; }
+.scene-focus-resource,.scene-focus-pool { display:flex; align-items:center; justify-content:center; position:relative; gap:12px; margin:12px 0; width:100%; min-height:70px; }
+.scene-focus-resource>.game-symbol { width:62px; height:62px; }
+.scene-focus-resource>b,.scene-focus-pool>b { font-size:2rem; font-variant-numeric:tabular-nums; }
+.scene-focus-resource .scene-pile { position:absolute; top:100%; height:18px; }
+.scene-focus-pool .worker-meeple { width:76px; height:76px; }
+#scenePlaybackFocus .scene-actor footer { gap:8px; margin-top:22px; }
+#scenePlaybackFocus .scene-track { height:32px; }
+#scenePlaybackFocus .scene-track b { line-height:30px; font-size:.8rem; }
+#scenePlaybackFocus [data-motion-score]>.game-symbol { width:44px; height:44px; }
+.scene-focus-company { min-width:0; height:100%; max-height:260px; width:176px; justify-self:center; align-self:center; border-radius:8px; overflow:hidden; box-shadow:0 5px 18px #0008; }
+.scene-focus-company>.company-card-face { height:100%; min-height:0; }
+.scene-route-arrow { position:absolute; left:50%; top:56%; translate:-50% -50%; color:#ebc38e; font-size:3rem; font-weight:400; opacity:.8; }
+.scene-focus-policy { display:flex; flex-direction:column; justify-content:center; gap:22px; min-width:0; text-align:center; }
+.scene-focus-policy>b { font-size:1.15rem; }
+.scene-focus-policy>div { display:flex; justify-content:center; gap:12px; }
+.scene-focus-policy [data-position] { display:grid; place-items:center; width:52px; height:62px; border:2px solid #8c8590; border-radius:7px; background:#363844; font-size:1.6rem; }
+.scene-focus-policy .policy-token { border-color:#e1b1bd; background:#91485f; box-shadow:inset 0 0 0 4px #c76a82; }
+#sceneTransferLayer { z-index:66; }
+.scene-transfer>b { font-size:1.6rem; }
+#sceneTransferLayer .scene-cargo .table-goods-cube { width:42px; height:42px; }
+#sceneTransferLayer .scene-cargo .table-goods-cube .game-symbol { width:26px; height:26px; }
+.scene-transfer-money { min-width:125px; height:66px; padding:10px 16px; }
+.scene-transfer-money>b { font-size:1.8rem; }
+.scene-transfer-worker .worker-meeple { width:94px; height:94px; }
+.scene-policy-cube { width:34px; height:34px; }
+.scene-strike-token { width:72px; height:72px; font-size:2.4rem; }
+#scenePlaybackFocus .scene-skill-piece { inset:calc(50% - 45px) auto auto calc(50% - 45px); width:90px; height:90px; }
+#scenePlaybackFocus .scene-skill-piece .worker-meeple { width:84px; height:84px; }
+#scenePlaybackFocus .scene-vote-cube { width:36px; height:36px; }
+.scene-transfer[data-motion-phase=departure] { transform:translate(-50%,-50%); }
+.scene-card-reveal { width:210px; height:310px; }
+#scenePlaybackFocus[data-kind$=card] #sceneActorMats { opacity:.2; }
+#scenePlaybackFocus .scene-benefit-burst { bottom:45%; }
+@media(max-width:650px) {
+ #scenePlaybackFocus #sceneActorMats { gap:40px; padding:12px; }
+ #scenePlaybackFocus .scene-actor { padding:8px 5px; }
+ #scenePlaybackFocus .scene-actor header { font-size:.95rem; }
+ #scenePlaybackFocus #scenePlaybackBar { padding:7px 8px; gap:6px; }
+ #scenePlaybackFocus #scenePlaybackBar strong { font-size:.9rem; gap:4px; }
+ #scenePlaybackFocus .scene-playback-actor { font-size:.7rem; }
+ .scene-focus-wallet { font-size:1.55rem; }
+ .scene-focus-resource,.scene-focus-pool { gap:6px; margin:10px 0; }
+ .scene-focus-resource>.game-symbol { width:46px; height:46px; }
+ .scene-focus-resource>b,.scene-focus-pool>b { font-size:1.6rem; }
+ .scene-focus-pool .worker-meeple { width:62px; height:62px; }
+ #scenePlaybackFocus .scene-track b { font-size:.6rem; }
+ .scene-focus-company { width:100%; max-width:155px; max-height:230px; }
+ .scene-focus-policy>div { gap:5px; }
+ .scene-focus-policy [data-position] { width:32px; height:48px; font-size:1.1rem; }
+ .scene-route-arrow { font-size:2rem; }
+ #sceneTransferLayer .scene-cargo .table-goods-cube { width:34px; height:34px; }
+ #sceneTransferLayer .scene-cargo .table-goods-cube .game-symbol { width:22px; height:22px; }
+ .scene-transfer-worker .worker-meeple { width:82px; height:82px; }
+ .scene-transfer-money { min-width:112px; height:58px; }
+ .scene-transfer-money>b { font-size:1.55rem; }
+ .scene-card-reveal { width:175px; height:260px; }
+}
+
+#sceneTransferLayer .scene-transfer-goods { padding:8px; border:1px solid #c4ac83; border-radius:8px; background:#18202ef2; box-shadow:0 5px 12px #0008; }
+#sceneTransferLayer .scene-transfer-goods>b { padding:2px 5px; border-radius:4px; background:#42372c; color:#fff1d4; font-size:1.35rem; }
+@media(max-width:650px) { #sceneTransferLayer .scene-transfer-goods>b { font-size:1.15rem; } }
+@media(max-height:650px) {
+ #scenePlaybackFocus .scene-actor { padding:7px; }
+ #scenePlaybackFocus .scene-actor header { margin-bottom:4px; font-size:.9rem; }
+ #scenePlaybackFocus .scene-focus-wallet { font-size:1.4rem; }
+ #scenePlaybackFocus .scene-focus-resource,#scenePlaybackFocus .scene-focus-pool { min-height:48px; margin:6px 0; }
+ #scenePlaybackFocus .scene-focus-resource>.game-symbol { width:40px; height:40px; }
+ #scenePlaybackFocus .scene-focus-resource>b,#scenePlaybackFocus .scene-focus-pool>b { font-size:1.4rem; }
+ #scenePlaybackFocus .scene-focus-pool .worker-meeple { width:55px; height:55px; }
+ #scenePlaybackFocus .scene-actor footer { margin-top:18px; }
+ #scenePlaybackFocus .scene-track { height:25px; }
+ #scenePlaybackFocus .scene-track b { line-height:23px; }
+ #scenePlaybackFocus [data-motion-score]>.game-symbol { width:32px; height:32px; }
+ #scenePlaybackFocus .scene-focus-company { max-height:190px; }
+}
