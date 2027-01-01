@@ -10,6 +10,7 @@ for(const seed of [1,42,2026])test(`solo game completes five rounds with only pl
  let s=setup({deck:E.randomDeck()}),decisions=0;
  while(s.phase!=='finished'&&decisions++<150){
   s=settle(s);if(s.phase==='finished')break;
+  if(s.priceAdjustment&&!s.voteReview){s=E.reduce(s,{type:'policyPriceAdjust',changes:[]});continue;}
   if(s.voteReview){s=E.reduce(s,{type:'electionContinue'});continue;}
   if(s.phase==='player'){
    // Pressure is a legal player decision, not a shortcut around card consumption.

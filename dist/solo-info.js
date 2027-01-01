@@ -24,6 +24,7 @@ function forecast(s){
   const production=R.productionPreview(productionRecords),produced=R.applyProduction(productionRecords).preview.storage;next=E.reduce(next,{type:'productionProduce'});
   const needs=R.foodNeedPlan(next.records,next.positions[6]);next=E.reduce(next,{type:'productionNeeds',plan:needs});
   next=E.reduce(next,{type:'productionImf'});const imfChanged=Object.keys(s.positions).some(id=>s.positions[id]!==next.positions[id]);
+  if(next.priceAdjustment)next=E.reduce(next,{type:'policyPriceAdjust',changes:[]});
   const tax=R.taxPreview(next.records,next.positions,next.production.laborPolicy);next=E.reduce(next,{type:'productionTaxes'});
   const scoring=R.scoringPreview(next.records),cap=next.records.personal.Capitalist.values;
   result={production,storage:produced,needs,tax,scoring,capital:scoring.Capitalist.capital,revenue:cap.revenue,loans:cap.loans,newLoans:cap.loans-s.records.personal.Capitalist.values.loans,imfChanged,positions:next.positions,records:next.records};

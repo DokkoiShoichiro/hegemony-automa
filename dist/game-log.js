@@ -2,7 +2,7 @@
 'use strict';
 const M=root.AutomaReport,S=root.GameSymbols,esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const systemTitles={productionProduce:'生産・賃金',productionNeeds:'食料の購入',productionTaxes:'納税',productionImf:'IMF',scoringApply:'ラウンド得点',preparationApply:'ラウンド準備',gameEndApply:'最終得点',electionResolve:'投票結果'};
-const playerTitles={playerBuild:'設立',playerPurchase:'仕入れ',playerExport:'輸出',playerSell:'売却',playerLobby:'ロビー',playerPressure:'政治的圧力',playerPolicy:'法案提議',playerWage:'賃金',playerCardReveal:'カードを公開',playerCardContinue:'カード効果',playerCardEffect:'カード効果',capitalistFree:'フリー'};
+const playerTitles={policyPriceAdjust:'政策変更後の価格',playerBuild:'設立',playerPurchase:'仕入れ',playerExport:'輸出',playerSell:'売却',playerLobby:'ロビー',playerPressure:'政治的圧力',playerPolicy:'法案提議',playerWage:'賃金',playerCardReveal:'カードを公開',playerCardContinue:'カード効果',playerCardEffect:'カード効果',capitalistFree:'フリー'};
 const signed=n=>(n>0?'＋':'')+n,goods=(key,n)=>S.icon(key)+esc(n),money=n=>S.money(n),join=xs=>xs.filter(Boolean).join(' · ');
 const actionPriority=Object.fromEntries(['proposal','vote','build','sell','production','purchase','export','sale','workers','return-workers','machinery','votes','draw','reveal','remove-votes','capital','wage','price'].map((kind,i)=>[kind,i]));
 let rows=[],dialog=null,opener=null;
@@ -36,6 +36,7 @@ function playerSummary(s,entry){
  const e=entry.event||{},p=e.plan||{},r=M.report(entry),parts=[],cash=cost(r,'Capitalist');let title=playerTitles[entry.type],cardName='';const cardEvent=['playerCardEffect','playerCardContinue','playerCardReveal'].includes(entry.type);
  if(cardEvent){cardName=r?.cardEffect?.name||root.PlayerCards.card('Capitalist',e.cardUid)?.name||'';const actions=Array.isArray(r?.actions)?r.actions.slice().sort((a,b)=>(actionPriority[a.kind]??99)-(actionPriority[b.kind]??99)):[];const concrete=actions.map(x=>actionText(s,x)).filter(Boolean);if(!concrete.length&&String(root.PlayerCards.effects[String(e.cardUid||'').split('#')[0]]||'').startsWith('politics')&&p.id&&p.position)concrete.push(actionText(s,{kind:'proposal',id:p.id,to:p.position,immediate:p.immediate}));if(concrete.length){title=concrete[0];parts.push(...concrete.slice(1).map(esc));}else title=cash>0?'資金を獲得':cardName||title;}
  if(['playerBuild','playerSell','playerWage'].includes(entry.type))parts.push(esc(name(s,e.id)));
+ if(entry.type==='policyPriceAdjust'){for(const x of e.changes||[])parts.push(goods(x.resource,'')+' '+money(x.price));if(!e.changes?.length)parts.push('据え置き');}
  if(entry.type==='playerWage')parts.push(esc(e.wage));
  if(entry.type==='playerPurchase'){const x=r?.purchase;if(x){if(x.food)parts.push(goods('food',x.food));if(x.luxury)parts.push(goods('luxury',x.luxury));}else parts.push(esc((entry.note||'').split('（')[0].replace(/^資本家が/,'')));}
  if(entry.type==='playerExport'){if(r?.export)for(const x of r.export.shipments)parts.push(goods(x.resource,x.quantity));else parts.push('海外市場へ販売');}
