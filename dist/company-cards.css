@@ -81,7 +81,7 @@
 #soloStage .table-market .company-card-face .company-worker-position > small { font-size:clamp(6px,4.3cqi,12px); }
 #soloStage .table-market .company-card-face .company-card-output > strong { font-size:clamp(16px,19cqi,58px); }
 #soloStage .table-market .company-card-face .company-card-bonus { font-size:clamp(7px,6.3cqi,18px); }
-#soloStage:not(.stage-targets):not([data-mode=action]) #soloTabletop { grid-template-columns:minmax(0,.44fr) minmax(0,.56fr); grid-template-areas:'score score' 'policies policies' 'public enterprises' 'middle stock' 'deals market'; align-content:start; }
+#soloStage:not(.stage-targets):not([data-mode=action]) #soloTabletop { grid-template-columns:minmax(0,.44fr) minmax(0,.56fr); grid-template-areas:'score score' 'policies policies' 'public enterprises' 'middle stock' 'deals market' 'pool pool'; align-content:start; }
 #soloStage:not(.stage-targets):not([data-mode=action]) .table-public { align-self:start; padding:5px; }
 #soloStage:not(.stage-targets):not([data-mode=action]) .table-public > div { grid-template-columns:repeat(3,minmax(0,112px)); justify-content:space-between; }
 #soloStage:not(.stage-targets):not([data-mode=action]) .table-enterprises { grid-template-columns:repeat(4,minmax(0,126px)); justify-content:space-between; align-self:start; padding:5px; }
@@ -128,7 +128,7 @@
 
 @media(min-width:900px) {
   #soloStage:not(.stage-targets):not([data-mode=action]) #tableDealCards { align-self:start; }
-  #soloStage:not(.stage-targets):not([data-mode=action]) .table-pool { grid-area:deals; align-self:end; }
+  #soloStage:not(.stage-targets):not([data-mode=action]) .table-pool { grid-area:pool; align-self:start; }
 }
 .company-card-face .company-employee-bonus {
   display: flex;
