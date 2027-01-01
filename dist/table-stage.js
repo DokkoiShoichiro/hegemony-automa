@@ -11,7 +11,7 @@ const restore=([node,marker])=>{if(marker.isConnected)marker.replaceWith(node);}
 function move(node,to,list){if(!node)return;const marker=document.createComment('game scene home');node.before(marker);list.push([node,marker]);to.append(node);}
 function closeMenu(){if(!menu)return;for(const item of menuLifted)restore(item);menuLifted=[];menu.close();menu.remove();menu=null;$('soloStageMenu')?.focus({preventScroll:true});}
 function close(){
- root.TableInfo?.close();closeMenu();observed?.disconnect();observed=null;if(resize)removeEventListener('resize',resize);resize=null;queued=false;
+ root.ActionCardFace?.clearPreview();root.TableInfo?.close();closeMenu();observed?.disconnect();observed=null;if(resize)removeEventListener('resize',resize);resize=null;queued=false;
  if(!scene)return;
  positions=capture();if(poolHome){restore(poolHome);poolHome=null;}if(footer){restore(footer);footer=null;}
  for(const item of scene.lifted)restore(item);
@@ -25,7 +25,7 @@ function syncFooter(table){
  let actions=table.querySelector('.table-build-actions');
  if(!actions){const button=table.querySelector('#tableVoteResolve,#tableVoteReveal,#tableBuildCancel');if(button){actions=document.createElement('div');actions.className='table-build-actions';button.before(actions);actions.append(button);}}
  if(actions){if(footer){footer[0].remove();footer[1].remove();footer=null;}const marker=document.createComment('scene action footer');actions.before(marker);footer=[actions,marker];$('soloStageConfirm').replaceChildren(actions);}
- const active=!!footer&&footer[1].isConnected;$('soloStageConfirm').hidden=!active;
+ const active=!!footer&&footer[1].isConnected;$('soloStageConfirm').hidden=!active;if($('soloTurnActions'))$('soloTurnActions').hidden=active;
  if(!active&&footer){footer[0].remove();footer=null;}
 }
 function layout(){
@@ -62,7 +62,7 @@ function render(s,before){
  if(!root.WCA.isSolo(s)){recordsOpen=false;lastStamp=null;return;}
  const table=$('soloTabletop'),hand=$('playerHand'),dock=$('soloDock');if(!table||!hand||!dock)return;
  const node=document.createElement('section');node.id='soloStage';node.setAttribute('aria-label','ヘゲモニーのゲーム画面');node.classList.toggle('stage-demonstration',!!s.records.common.tokens?.demonstration);node.dataset.mode='idle';node.dataset.focus='board';
- node.innerHTML=`<header class="solo-stage-top"><span class="solo-stage-brand">HEGEMONY <small>SOLO</small></span><span class="solo-stage-round" aria-label="ラウンド${s.round} 手番${s.turn}">${s.round}<small>/5</small><span> · ${s.turn}/5手番</span></span><div id="soloStageToolbar"></div><button type="button" id="soloStageMenu" aria-label="ゲームメニュー">☰</button></header><nav id="soloStageFocus" aria-label="選択する場所" hidden><button type="button" data-stage-focus="board" aria-controls="soloTabletop">盤面</button><button type="button" data-stage-focus="action" aria-controls="tablePlayZone">選択内容</button></nav><div id="soloStageBoard" class="solo-stage-board" role="region" aria-label="盤面"></div><aside id="soloStageRail"><div id="soloStageResources"></div><div id="soloStageFeedback" aria-live="polite"></div></aside><div id="soloStageHand" class="solo-stage-hand" aria-label="手札"><button type="button" id="soloHandToggle" aria-controls="playerHand" aria-expanded="true"></button></div><div id="soloStageConfirm" hidden></div><button type="button" id="soloStageBack" hidden>ゲームに戻る</button><div id="soloStageMotion" aria-hidden="true"></div>`;
+ node.innerHTML=`<header class="solo-stage-top"><span class="solo-stage-brand">HEGEMONY <small>SOLO</small></span><span class="solo-stage-round" aria-label="ラウンド${s.round} 手番${s.turn}">${s.round}<small>/5</small><span> · ${s.turn}/5手番</span></span><div id="soloStageToolbar"></div><button type="button" id="soloStageMenu" aria-label="ゲームメニュー">☰</button></header><nav id="soloStageFocus" aria-label="選択する場所" hidden><button type="button" data-stage-focus="board" aria-controls="soloTabletop">盤面</button><button type="button" data-stage-focus="action" aria-controls="tablePlayZone">選択内容</button></nav><div id="soloStageBoard" class="solo-stage-board" role="region" aria-label="盤面"></div><aside id="soloStageRail"><div id="soloStageResources"></div><div id="soloStageFeedback" aria-live="polite"></div></aside><div id="soloStageHand" class="solo-stage-hand" aria-label="手札"><button type="button" id="soloHandToggle" aria-controls="playerHand" aria-expanded="true"></button></div><section id="soloTurnActions" aria-label="手番の操作"><div class="solo-action-heading"><span id="soloMainActionStatus"></span><span>手番の操作</span></div></section><div id="soloStageConfirm" hidden></div><button type="button" id="soloStageBack" hidden>ゲームに戻る</button><div id="soloStageMotion" aria-hidden="true"></div>`;
  scene={node,lifted:[],undo:null};document.body.append(node);document.body.classList.add('solo-stage');mode='';selection='';
  const undo=$('undo');if(undo){scene.undo={html:undo.innerHTML,aria:undo.getAttribute('aria-label')};undo.textContent='↶';undo.setAttribute('aria-label','ひとつ戻す');undo.title='ひとつ戻す';}
  move(document.querySelector('.toolbar'),$('soloStageToolbar'),scene.lifted);move(table,$('soloStageBoard'),scene.lifted);move(hand,$('soloStageHand'),scene.lifted);move(dock,$('soloStageResources'),scene.lifted);move($('error'),node,scene.lifted);
@@ -72,7 +72,10 @@ function render(s,before){
  $('soloStageMenu').onclick=openMenu;for(const b of node.querySelectorAll('[data-stage-focus]'))b.onclick=()=>setFocus(b.dataset.stageFocus);
  $('soloStageBack').onclick=()=>{recordsOpen=false;document.body.classList.remove('solo-records-open');$('soloStageBack').hidden=true;$('tab-turn')?.click();schedule();$('soloStageMenu').focus({preventScroll:true});};
  if(recordsOpen){document.body.classList.add('solo-records-open');$('soloStageBack').hidden=false;}
- if($('tableFree'))move($('tableFree'),$('soloStageHand'),scene.lifted);if(s.records.common.tokens?.demonstration){const badge=document.createElement('span');badge.className='scene-demo-badge';badge.textContent='デモ発生中';badge.setAttribute('role','status');node.querySelector('.solo-stage-top').append(badge);}
+ const actions=document.querySelector('.solo-dock-actions');move(actions,$('soloTurnActions'),scene.lifted);const activeTurn=s.phase==='player',used=s.playerFreeAction,repeat=used?.action==='SWAP',blocked=!!s.pendingPlayerCard||!!s.priceAdjustment||!!s.voteReview,status=!activeTurn?'手番外':blocked?'選択待ち':repeat?'入れ替え継続可':used?'使用済み':'使用可能 · 1回';$('soloMainActionStatus').textContent=!activeTurn?'手番外':s.pendingPlayerCard?'効果の選択中':s.playerCards.used?'メイン完了':'メイン未実行';
+ if($('tableFree')){const b=$('tableFree');b.classList.remove('quiet');b.dataset.freeState=!activeTurn||blocked?'waiting':repeat?'repeat':used?'used':'ready';b.innerHTML='<span class="solo-free-symbol" aria-hidden="true">✦</span><span><b>フリーアクション</b><small>'+status+'</small></span>';b.disabled=b.disabled||!activeTurn||blocked||!!used&&!repeat;}
+ if($('playerEnd')){const end=$('playerEnd');end.disabled=end.disabled||!s.playerCards.used||!!s.pendingPlayerCard;end.innerHTML='<strong>手番終了</strong><small>'+(s.playerCards.used?'メイン完了':'メイン未実行')+'</small>';}
+ root.ActionCardFace?.bindPreview(s,node);if(s.records.common.tokens?.demonstration){const badge=document.createElement('span');badge.className='scene-demo-badge';badge.textContent='デモ発生中';badge.setAttribute('role','status');node.querySelector('.solo-stage-top').append(badge);}
  if(root.WCA.humanClass(s)==='Working')root.WorkingTable.info(s,node,table);else root.TableInfo?.render(s,node,table);const reference=document.createElement('div');reference.className='scene-board-reference';$('soloStageBoard').prepend(reference);move(table.querySelector('.table-state-supply'),reference,scene.lifted);move(table.querySelector('.table-export-mini'),reference,scene.lifted);$('soloHandToggle').dataset.count=String(s.playerCards.classes[root.WCA.humanClass(s)].hand.length);$('soloHandToggle').onclick=()=>togglePanel('hand');syncPanels();
  if(s.phase==='finished')finalScene(s);
  observed=new MutationObserver(schedule);observed.observe(table,{childList:true,subtree:true,attributes:true,attributeFilter:['class','aria-pressed','disabled','hidden']});observed.observe(document.body,{attributes:true,attributeFilter:['class']});resize=schedule;addEventListener('resize',resize);layout();
@@ -81,7 +84,7 @@ function render(s,before){
 function finalScene(s){
  scene.node.classList.add('stage-finished');const box=document.createElement('section');box.id='soloFinalScene';box.setAttribute('aria-label','ゲームの結果');box.innerHTML='<span class="scene-final-label">GAME OVER</span><h2></h2>';
  box.querySelector('h2').textContent=$('flow').querySelector('h2')?.textContent||'ゲーム終了';const scores=$('flow').querySelector('.final-score-grid');if(scores)box.append(scores.cloneNode(true));const next=document.createElement('button');next.textContent='新しいゲーム';next.onclick=()=>$('newGame')?.click();box.append(next);$('soloStageBoard').append(box);
- const fallback=$('soloDock')?.querySelector('.solo-dock-actions>button:last-child');if(fallback&&!fallback.id){fallback.textContent='結果を見る';fallback.onclick=()=>{box.tabIndex=-1;box.focus({preventScroll:true});};}
+ const fallback=scene.node.querySelector('.solo-dock-actions>button:last-child');if(fallback&&!fallback.id){fallback.textContent='結果を見る';fallback.onclick=()=>{box.tabIndex=-1;box.focus({preventScroll:true});};}
 }
 function animate(s,before){
  if(root.ScenePlayback)return;

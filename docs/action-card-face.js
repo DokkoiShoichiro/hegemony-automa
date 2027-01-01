@@ -65,5 +65,21 @@ function face(card,uid){
  const v=visuals[card.id],role=card.id.startsWith('cc_')?'資本家':card.id.startsWith('wc_')?'労働者':card.id.startsWith('mc_')?'中産階級':'国家',art=v&&root.CompanyArt?.[v.photo],requirement=card.requirement||'',codes=requirement.match(/[1-7][ABC]/g)||[],effect=card.effect.split(/\s*正当性ボーナス：/)[0];
  return `<span class="action-card-face" data-action-card="${esc(card.id)}" data-action-role="${card.id.startsWith('wc_')?'Working':'Capitalist'}"><span class="action-card-hero">${art?`<img class="action-card-photo" src="company-art/${esc(art)}" alt="" draggable="false" decoding="async">`:'<span class="action-card-photo-fallback"></span>'}<span class="action-card-shade"></span><span class="action-card-emblem">${emblem(v?.glyph||'document')}</span><span class="table-card-top"><span>${role}</span><small aria-label="同名カード ${esc(String(uid).split('#')[1]||1)}">${esc(String(uid).split('#')[1]||'')}</small></span></span><strong class="table-card-name">${esc(card.name)}</strong>${v?`<span class="action-card-cue">${cueHtml(v.cue)}</span>`:''}<span class="table-card-rule">${esc(effect)}</span>${requirement?`<span class="action-card-requirement" aria-label="使用条件 ${esc(requirement)}" title="${esc(requirement)}"><small>条件</small>${codes.length?codes.map(code=>`<b>${code}</b>`).join(''):esc(requirement)}</span>`:''}${card.bonus?`<span class="action-card-legitimacy" title="4人戦でのみ使用">正当性 ${esc(card.bonus.amount)} <small>4人戦</small></span>`:''}<span class="table-card-bottom"><span>◆ ${role}</span></span></span>`;
 }
-root.ActionCardFace={visuals,face};
+let releasePreview=()=>{};
+function clearPreview(){releasePreview();releasePreview=()=>{};}
+function bindPreview(s,stage){
+ clearPreview();let preview=null,anchor=null,timer=null;const hand=stage.querySelector('#playerHand'),owner=root.WCA.humanClass(s);if(!hand)return;
+ const hide=()=>{clearTimeout(timer);if(anchor){anchor.removeAttribute('aria-describedby');anchor=null;}preview?.remove();preview=null;};
+ const later=()=>{clearTimeout(timer);timer=setTimeout(hide,180);};
+ const show=label=>{if(!label||root.ScenePlayback?.active||document.querySelector('dialog[open]'))return;const uid=label.querySelector('input')?.value,card=root.PlayerCards.card(owner,uid);if(!card)return;if(anchor===label&&preview)return;hide();anchor=label;preview=document.createElement('aside');preview.id='actionCardPreview';preview.setAttribute('role','tooltip');preview.setAttribute('aria-label',card.name);preview.innerHTML=face(card,uid);document.body.append(preview);label.setAttribute('aria-describedby','actionCardPreview');
+  const r=label.getBoundingClientRect(),width=Math.min(280,innerWidth-24);preview.style.width=width+'px';preview.style.maxHeight=Math.max(120,innerHeight-24)+'px';const height=preview.getBoundingClientRect().height;preview.style.left=Math.max(12,Math.min(innerWidth-width-12,r.left+(r.width-width)/2))+'px';preview.style.top=Math.max(12,Math.min(innerHeight-height-12,r.top-height-9))+'px';preview.onpointerenter=()=>clearTimeout(timer);preview.onpointerleave=later;};
+ const enter=e=>{if(e.pointerType==='touch'||!matchMedia('(hover:hover)').matches)return;show(e.currentTarget);};
+ const focus=e=>{const label=e.target.closest('.hand-choice');if(label&&hand.contains(label))show(label);else if(!preview?.contains(e.target))hide();};
+ const down=e=>{if(!preview?.contains(e.target))hide();},key=e=>{if(e.key==='Escape')hide();};
+ const labels=[...hand.querySelectorAll('.hand-choice')];for(const label of labels){label.addEventListener('pointerenter',enter);label.addEventListener('pointerleave',later);label.addEventListener('dragstart',hide);}
+ document.addEventListener('focusin',focus);document.addEventListener('pointerdown',down,true);document.addEventListener('keydown',key);hand.addEventListener('scroll',hide,true);hand.addEventListener('click',hide,true);addEventListener('resize',hide);
+ releasePreview=()=>{hide();for(const label of labels){label.removeEventListener('pointerenter',enter);label.removeEventListener('pointerleave',later);label.removeEventListener('dragstart',hide);}document.removeEventListener('focusin',focus);document.removeEventListener('pointerdown',down,true);document.removeEventListener('keydown',key);hand.removeEventListener('scroll',hide,true);hand.removeEventListener('click',hide,true);removeEventListener('resize',hide);};
+}
+root.ActionCardFace={visuals,face,bindPreview,clearPreview};
+
 })(globalThis);
