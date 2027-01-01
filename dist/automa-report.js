@@ -3,9 +3,44 @@
 const classes={Working:'労働者',Capitalist:'資本家',Middle:'中産階級',State:'公共',Foreign:'海外'},industries={Food:'農業',Luxury:'ぜいたく品',Health:'医療',Education:'教育',Media:'メディア'},policies=['財政','労働市場','税制','医療','教育','貿易','移民'];
 const titles={AW:'労働者を配置',BGS:'商品・サービスを購入',STR:'ストライキ',DEM:'デモ',PB:'法案を提議',PRESSURE:'政治的圧力',SA:'特殊行動'};
 const playerEvents=new Set(['playerBuild','playerPurchase','playerExport','playerSell','playerLobby','playerPressure','playerPolicy','playerWage','capitalistFree','playerCardReveal','playerCardEffect','playerCardContinue']);
-const valueKeys=['cash','revenue','capital','food','luxury','health','education','influence','prosperity','population','workerCount','vp','loans','freeTradeFood','freeTradeLuxury','foodPrice','luxuryPrice','healthPrice','educationPrice'],semantic=new Set(['start','action','freeAction','end','electionResolve','productionProduce','productionNeeds','productionImf','productionTaxes','scoringApply','preparationApply','gameEndApply']);
+const valueKeys=['cash','revenue','capital','food','luxury','health','education','influence','prosperity','wealth','population','workerCount','vp','loans','freeTradeFood','freeTradeLuxury','foodPrice','luxuryPrice','healthPrice','educationPrice'],semantic=new Set(['start','action','freeAction','end','electionResolve','productionProduce','productionNeeds','productionImf','productionTaxes','scoringApply','preparationApply','gameEndApply']);
 function changedValues(before,after){const out=[];for(const owner of ['Working','Capitalist','State','Middle'])for(const key of valueKeys){const a=before.personal?.[owner]?.values?.[key],b=after.personal?.[owner]?.values?.[key];if(Number.isFinite(a)&&Number.isFinite(b)&&a!==b)out.push({owner,key,before:a,after:b});}return out;}
 function workerChanges(before,after){const out=[];for(const [id,c] of Object.entries(after.companies||{})){const old=before.companies?.[id];if(!old)continue;for(let i=0;i<c.slots.length;i++){const a=old.slots[i],b=c.slots[i];if(a&&JSON.stringify(a)!==JSON.stringify(b))out.push({id,index:i,before:{...a},after:{...b}});}}return out;}
+function playerActions(before,after,entry,report){
+ const out=[],a=before.records,b=after.records,p=entry.event?.plan||{},cardEvent=['playerCardEffect','playerCardContinue','playerCardReveal'].includes(entry.type),last=after.lastPlayerCard;
+ for(const [id,c] of Object.entries(b.companies)){const old=a.companies[id];if(!old)continue;
+  if(old.status!=='built'&&c.status==='built')out.push({kind:'build',id});
+  else if(old.status==='built'&&c.status!=='built')out.push({kind:'sell',id});
+  else if(c.status==='built'){
+   if(old.wage!==c.wage)out.push({kind:'wage',id,from:old.wage,to:c.wage});
+   if(!old.machinery&&c.machinery)out.push({kind:'machinery',id});
+   if(!old.strike&&c.strike)out.push({kind:'strike',id});
+   const quantity=report.workers.filter(x=>x.id===id&&x.after.owner==='Working'&&x.before.owner!==x.after.owner).length;if(quantity)out.push({kind:'workers',id,quantity});
+   const returned=report.workers.filter(x=>x.id===id&&x.before.owner==='Working'&&x.after.owner!==x.before.owner).length;if(returned)out.push({kind:'return-workers',id,quantity:returned});
+  }
+ }
+ const signature=x=>x&&[x.id,x.from,x.target,x.proposer].join('|'),oldBills=Object.entries(before.proposals||{}).map(([id,x])=>({id,...x})),oldQueue=before.phase==='election'?before.election?.queue||[]:[],seen=new Set([...oldBills,...oldQueue].map(signature));
+ for(const bill of [...Object.entries(after.proposals||{}).map(([id,x])=>({id,...x})),...(after.phase==='election'?after.election?.queue||[]:[])]){
+  const key=signature(bill);if(!seen.has(key)){seen.add(key);out.push({kind:'proposal',id:String(bill.id),from:bill.from,to:bill.target,immediate:!!bill.immediate});}
+  else if(cardEvent&&before.pendingPlayerCard?.step==='poll'&&String(before.pendingPlayerCard.proposal?.id)===String(bill.id)&&after.phase==='election'&&!out.some(x=>x.kind==='vote'&&x.id===String(bill.id)))out.push({kind:'vote',id:String(bill.id),from:bill.from,to:bill.target});
+ }
+ if(cardEvent){
+  if(entry.type==='playerCardEffect'&&last?.production)out.push({kind:'production',id:last.production.companyId,resource:last.production.resource,quantity:last.production.amount});
+  if(last?.tradeEffect?.type==='foreignPartner'&&entry.type==='playerCardEffect')for(const resource of ['food','luxury'])if(last.tradeEffect.deal[resource])out.push({kind:'purchase',resource,quantity:last.tradeEffect.deal[resource]});
+  for(const index of p.transactions||[]){const offer=b.trade?.exportCard?.offers?.[index];if(offer)out.push({kind:'export',resource:offer.resource,quantity:offer.quantity});}
+  const effect=root.PlayerCards.effects[last?.id];if(['branding','foodCrisis'].includes(effect)&&p.qty>0)out.push({kind:'export',resource:effect==='branding'?'luxury':'food',quantity:p.qty});
+  if(entry.type==='playerCardReveal')out.push({kind:'reveal',quantity:after.pendingPlayerCard?.revealed?.length||0});
+  if(entry.type==='playerCardEffect'&&last?.politics?.drawn)out.push({kind:'draw',quantity:Object.values(last.politics.drawn).reduce((n,x)=>n+x,0)});
+  if(entry.type==='playerCardContinue'&&before.pendingPlayerCard?.step==='remove')out.push({kind:'remove-votes',quantity:Object.values(p.remove||{}).reduce((n,x)=>n+x,0)});
+  if(!out.some(x=>['draw','remove-votes'].includes(x.kind)))for(const change of report.votes)out.push({kind:'votes',owner:change.owner,quantity:change.after-change.before});
+  if(['campaign','industryVotes'].includes(effect)&&!out.some(x=>x.kind==='votes'&&x.owner==='Capitalist'))out.push({kind:'votes',owner:'Capitalist',quantity:0});
+  if(effect==='influence'){const gained=report.values.find(x=>x.owner==='Capitalist'&&x.key==='influence');if(gained)out.push({kind:'purchase',resource:'influence',quantity:gained.after-gained.before});}
+  if(['sellHealth','sellEducation','sellLuxury'].includes(effect)&&p.qty>0)out.push({kind:'sale',resource:{sellHealth:'health',sellEducation:'education',sellLuxury:'luxury'}[effect],quantity:p.qty});
+  if(effect==='offshore'){const moved=report.values.find(x=>x.owner==='Capitalist'&&x.key==='capital');if(moved)out.push({kind:'capital',quantity:moved.after-moved.before});}
+  for(const change of report.values.filter(x=>x.owner==='Capitalist'&&['foodPrice','luxuryPrice','healthPrice','educationPrice'].includes(x.key)))out.push({kind:'price',resource:change.key.replace('Price',''),from:change.before,to:change.after});
+ }
+ return out;
+}
 function capture(before,after){
  const entry=after.log.at(-1),player=playerEvents.has(entry?.type);if(!entry||!player&&(!entry.event?.automatic&&entry.type!=='electionResolve'||!semantic.has(entry.type))||!before.records||!after.records)return;
  const a=before.records,b=after.records,report={version:1,round:before.round,turn:before.turn,card:String(before.card?.number||after.card?.number||''),owner:before.automaClass||'Working',values:changedValues(a,b),workers:workerChanges(a,b),unions:[],votes:[],companies:[],public:[],pool:[],policies:[]};
@@ -17,10 +52,10 @@ function capture(before,after){
  for(const [id,c] of Object.entries(b.companies)){const old=a.companies[id];if(old&&(old.strike!==c.strike||old.status!==c.status))report.companies.push({id,strikeBefore:old.strike,strikeAfter:c.strike,statusBefore:old.status,statusAfter:c.status});}
  for(const key of ['health','education','influence']){const x=a.common.values[key],y=b.common.values[key];if(Number.isFinite(x)&&Number.isFinite(y)&&x!==y)report.public.push({key,before:x,after:y});}
  if(a.common.tokens?.demonstration!==b.common.tokens?.demonstration)report.demonstration=!!b.common.tokens?.demonstration;
- if(player){report.owner='Capitalist';if(entry.type==='playerPurchase')report.purchase=JSON.parse(JSON.stringify(after.lastPurchase));if(entry.type==='playerExport')report.export=JSON.parse(JSON.stringify(after.lastExport));}
+ if(player){report.owner='Capitalist';report.actions=playerActions(before,after,entry,report);if(['playerCardEffect','playerCardContinue','playerCardReveal'].includes(entry.type)){const id=String(entry.event.cardUid||'').split('#')[0]||before.pendingPlayerCard?.cardId||after.lastPlayerCard?.id,definition=root.PlayerCards.definition('Capitalist',id);if(definition)report.cardEffect={id,name:definition.name};}if(entry.type==='playerPurchase')report.purchase=JSON.parse(JSON.stringify(after.lastPurchase));if(entry.type==='playerExport')report.export=JSON.parse(JSON.stringify(after.lastExport));}
  entry.automaReport=report;
 }
-function report(entry){const r=entry?.automaReport;if(r?.version!==1||!Number.isInteger(r.round)||!Number.isInteger(r.turn)||!['values','workers','unions','votes','companies','public'].every(k=>Array.isArray(r[k])))return null;for(const list of [r.values,r.votes,r.public,r.pool||[]])if(!Array.isArray(list)||!list.every(x=>x&&Number.isFinite(x.before)&&Number.isFinite(x.after)))return null;if(!r.workers.every(x=>x&&typeof x.id==='string'&&Number.isInteger(x.index)&&x.before&&x.after&&typeof x.before.owner==='string'&&typeof x.after.owner==='string')||!r.unions.every(x=>x&&typeof x.industry==='string'&&typeof x.active==='boolean'))return null;return r;}
+function report(entry){const r=entry?.automaReport;if(r?.actions!==undefined&&(!Array.isArray(r.actions)||!r.actions.every(x=>x&&typeof x.kind==='string')))return null;if(r?.version!==1||!Number.isInteger(r.round)||!Number.isInteger(r.turn)||!['values','workers','unions','votes','companies','public'].every(k=>Array.isArray(r[k])))return null;for(const list of [r.values,r.votes,r.public,r.pool||[]])if(!Array.isArray(list)||!list.every(x=>x&&Number.isFinite(x.before)&&Number.isFinite(x.after)))return null;if(!r.workers.every(x=>x&&typeof x.id==='string'&&Number.isInteger(x.index)&&x.before&&x.after&&typeof x.before.owner==='string'&&typeof x.after.owner==='string')||!r.unions.every(x=>x&&typeof x.industry==='string'&&typeof x.active==='boolean'))return null;return r;}
 function turns(state){
  const out=[];let active=null,round=1;
  for(let index=0;index<state.log.length;index++){

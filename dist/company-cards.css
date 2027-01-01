@@ -164,8 +164,8 @@
 
 /* Flat card printing stays underneath the thick, movable wooden pieces. */
 .worker-meeple {
-  --meeple-front:#ddd7c8;
-  --meeple-edge:#827867;
+  --meeple-front:#858f9a;
+  --meeple-edge:#3e4853;
   display:inline-flex;
   width:34px;
   height:34px;

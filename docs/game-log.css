@@ -39,3 +39,5 @@
  #soloStage .game-log-open { flex-basis:28px; }
  #soloStage #soloStageFocus,#soloStage #error,#soloStageIssue,#scenePlaybackBar { top:calc(var(--scene-top) + 102px + var(--scene-log)); }
 }
+.game-log-card { display:block; margin-top:4px; color:#aebcca; font-size:.65rem; font-weight:400; }
+.game-log-recent .game-log-card { display:none; }

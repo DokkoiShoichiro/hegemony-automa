@@ -177,3 +177,52 @@
  #scenePlaybackFocus [data-motion-score]>.game-symbol { width:32px; height:32px; }
  #scenePlaybackFocus .scene-focus-company { max-height:190px; }
 }
+
+/* Rewards have their own space: move the track, then celebrate the points. */
+#scenePlaybackFocus #sceneActorMats.scene-reward-mode { display:block; max-width:none; padding:18px 28px; }
+.scene-reward { --reward-accent:#ef91a5; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; width:100%; height:100%; min-height:0; padding:8px 16px; overflow:hidden; }
+.scene-reward[data-owner=Capitalist] { --reward-accent:#65c9ef; }
+.scene-reward h3 { margin:0; padding:0; font-size:1.25rem; font-weight:650; color:#f4ead7; }
+.scene-reward-level { display:flex; align-items:center; gap:30px; font-size:3.2rem; line-height:1; font-variant-numeric:tabular-nums; }
+.scene-reward-level>span { color:#a9afb9; }
+.scene-reward-level>i { font-size:1.8rem; font-style:normal; color:#ccb68f; }
+.scene-reward-level>strong { color:var(--reward-accent); text-shadow:0 0 22px color-mix(in srgb,var(--reward-accent),transparent 55%); }
+.scene-reward-rail { position:relative; width:min(580px,calc(100% - 28px)); height:48px; margin:14px 14px 8px; border:1px solid #9c8870; border-radius:7px; background:linear-gradient(#252b36,#151b25); box-shadow:inset 0 3px 8px #0006; }
+.scene-reward-ticks { display:flex; justify-content:space-between; align-items:flex-end; position:absolute; inset:6px 0; font-size:.73rem; color:#d6c8b4; font-variant-numeric:tabular-nums; }
+.scene-reward-ticks>span { width:16px; text-align:center; border-top:7px solid #ffffff19; padding-top:5px; }
+.scene-reward-pawn { position:absolute; z-index:2; top:-9px; width:26px; height:26px; translate:-50% 0; border:2px solid #fff0ca; border-radius:4px; background:var(--reward-accent); box-shadow:inset -4px -4px #0004,0 0 20px var(--reward-accent),0 5px 8px #0006; }
+.scene-reward-vp { display:grid; grid-template-columns:auto auto; gap:48px; align-items:center; justify-content:center; width:100%; }
+.scene-reward-emblem { position:relative; width:150px; height:150px; display:grid; place-items:center; flex:none; }
+#scenePlaybackFocus .scene-reward-emblem>.game-symbol { position:relative; z-index:1; width:150px; height:150px; color:#f9cb61; filter:drop-shadow(0 4px 3px #0008); }
+.scene-reward-emblem>b { position:absolute; z-index:2; left:50%; top:50%; translate:-50% -50%; color:#39240d; font-size:2.8rem; font-weight:850; line-height:1; white-space:nowrap; }
+.scene-reward[data-positive=true] .scene-reward-emblem:before { content:''; position:absolute; inset:15px; border-radius:50%; background:#ffc54c77; box-shadow:0 0 45px 14px #f8bd3c55; }
+.scene-reward[data-positive=false] .scene-reward-emblem>.game-symbol { color:#bd7680; }
+.scene-reward-total { display:flex; flex-direction:column; gap:14px; min-width:0; }
+.scene-reward-total>small { color:#cfc5b4; font-size:.9rem; }
+.scene-reward-total>div { display:flex; align-items:baseline; gap:16px; line-height:1.1; font-size:2.8rem; font-variant-numeric:tabular-nums; }
+.scene-reward-total>div>span { color:#9da6b1; font-size:1.8rem; }
+.scene-reward-total i { font-style:normal; color:#ad9471; font-size:1.4rem; }
+.scene-reward-total b { color:#ffe1a0; }
+.scene-reward-spark { position:absolute; z-index:0; left:50%; top:50%; width:8px; height:14px; border-radius:2px; background:var(--spark-color); opacity:0; pointer-events:none; }
+@media(max-width:650px) {
+ #scenePlaybackFocus #sceneActorMats.scene-reward-mode { padding:14px 8px; }
+ .scene-reward { gap:14px; padding:6px 4px; }
+ .scene-reward h3 { font-size:1.1rem; }
+ .scene-reward-vp { gap:20px; }
+ .scene-reward-emblem,#scenePlaybackFocus .scene-reward-emblem>.game-symbol { width:112px; height:112px; }
+ .scene-reward-emblem>b { font-size:2rem; }
+ .scene-reward-total>div { font-size:2rem; gap:9px; }
+ .scene-reward-total>div>span { font-size:1.2rem; }
+ .scene-reward-total>small { font-size:.8rem; }
+ .scene-reward-rail { width:calc(100% - 24px); }
+ .scene-reward-ticks { font-size:.6rem; }
+ .scene-reward-level { font-size:2.8rem; }
+}
+@media(max-height:650px) {
+ #scenePlaybackFocus #sceneActorMats.scene-reward-mode { padding:8px; }
+ .scene-reward { gap:10px; }
+ .scene-reward h3 { font-size:1rem; }
+ .scene-reward-emblem,#scenePlaybackFocus .scene-reward-emblem>.game-symbol { width:100px; height:100px; }
+ .scene-reward-emblem>b { font-size:1.8rem; }
+ .scene-reward-rail { margin-top:10px; height:38px; }
+}

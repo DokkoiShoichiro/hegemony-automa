@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
 const M=root.AutomaReport,S=root.GameSymbols,esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const labels={cash:'資金',revenue:'収入',capital:'資本',prosperity:'繁栄',population:'人口',workerCount:'労働者',loans:'貸付金',vp:'勝利点'},systemTitles={productionProduce:'生産・賃金',productionNeeds:'食料の購入',productionImf:'IMF',productionTaxes:'納税',scoringApply:'ラウンド得点',preparationApply:'次ラウンドの準備',gameEndApply:'最終得点',electionResolve:'投票結果'};
+const labels={cash:'資金',revenue:'収入',capital:'資本',prosperity:'繁栄',wealth:'富',population:'人口',workerCount:'労働者',loans:'貸付金',vp:'勝利点'},systemTitles={productionProduce:'生産・賃金',productionNeeds:'食料の購入',productionImf:'IMF',productionTaxes:'納税',scoringApply:'ラウンド得点',preparationApply:'次ラウンドの準備',gameEndApply:'最終得点',electionResolve:'投票結果'};
 let current=null,history=[],dialog=null,opener=null,selected=null;
 const icon=(key,n)=>S.icon(key,n),money=n=>S.money(n),delta=(key,n)=>['cash','revenue','capital'].includes(key)?money((n>0?'＋':'')+n):key==='vp'?icon('vp',(n>0?'＋':'')+n):esc((n>0?'＋':'')+n);
 function companyName(id){return root.PlayerCards.companyDefinition(current.records,id)?.name_jp||id;}
