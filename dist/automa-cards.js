@@ -26,7 +26,7 @@ function face(owner,number,{card=null,action=null}={}){
 }
 function latest(s){
  const owner=s.automaClass||'Working';if(s.card?.number)return {owner,number:String(s.card.number),card:s.card};
- if(root.WCA?.isSolo(s)){const turn=root.AutomaReport?.turns(s).at(-1);if(turn?.card)return {owner:'Working',number:String(turn.card),action:turn.action?.event?.plan?.action||null};}
+ if(root.WCA?.isSolo(s)){const turn=root.AutomaReport?.turns(s).at(-1);if(turn?.card)return {owner:s.automaClass,number:String(turn.card),action:turn.action?.event?.plan?.action||null};}
  for(let i=(s.log?.length||0)-1;i>=0;i--){const entry=s.log[i];if(entry.type==='setup')break;if(['start','drawCard'].includes(entry.type)){const number=entry.automaReport?.card||entry.note?.match(/AIカード\s*#(\d+)/)?.[1];if(number)return {owner:entry.automaReport?.owner||owner,number:String(number)};}}
  return null;
 }

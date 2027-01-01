@@ -2,7 +2,7 @@
 'use strict';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let lifted=[],opener=null,placement=null;
-function close(){
+function close(){root.WorkingTable?.close();
  const dialog=document.getElementById('tableCardDialog');if(!dialog)return;
  for(const [node,marker,hidden] of lifted){node.hidden=hidden;if(marker.isConnected)marker.replaceWith(node);}lifted=[];
  dialog.close();dialog.remove();opener?.focus({preventScroll:true});opener=null;
@@ -111,7 +111,7 @@ function inspect(s,trigger,mode='effect',commit,refresh){
  if(s.pendingPlayerCard)dialog.querySelector('[data-card-mode=basic]').disabled=true;
  dialog.querySelector('.table-card-close').onclick=close;dialog.addEventListener('cancel',event=>{event.preventDefault();close();});choose(mode);dialog.showModal();
 }
-function render(s,commit,refresh){
+function render(s,commit,refresh){if(root.WCA.isSolo(s)&&root.WCA.humanClass(s)==='Working')return root.WorkingTable.render(s,commit,refresh);
  placement=null;
  root.TablePolitics?.reset();root.TableExports?.reset();root.TableDeals?.reset();root.TablePlay?.reset();root.TableTrade?.reset();
  document.getElementById('soloTabletop')?.remove();document.body.classList.toggle('tabletop-game',root.WCA.isSolo(s));root.TablePlay?.display(s);if(!root.WCA.isSolo(s))return;

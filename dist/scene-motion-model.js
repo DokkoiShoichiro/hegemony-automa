@@ -8,11 +8,11 @@ function endpoint(owner,resource=null,extra={}){return {owner,...(resource?{reso
 function pair(changes,kind,external){const left=changes.filter(x=>x.delta<0).map(x=>({...x,remaining:-x.delta})),right=changes.filter(x=>x.delta>0).map(x=>({...x,remaining:x.delta})),flows=[];for(const from of left){for(const to of right){const n=Math.min(from.remaining,to.remaining);if(n){if(from.point.owner!==to.point.owner||from.point.storage!==to.point.storage)flows.push({kind,from:from.point,to:to.point,quantity:n});from.remaining-=n;to.remaining-=n;}}if(from.remaining)flows.push({kind,from:from.point,to:endpoint(external,from.point.resource),quantity:from.remaining});}for(const to of right)if(to.remaining)flows.push({kind,from:endpoint(external,to.point.resource),to:to.point,quantity:to.remaining});return flows;}
 function frame(transition){
  const {before:a,after:b,entry}=transition;if(!a?.records?.personal?.Working||!b?.records?.personal?.Working||entry.type==='setup')return null;
- const event=entry.event||{},p=event.plan||{},code=p.action,steps=[],actor=/^(production|scoring|preparation|gameEnd|election)/.test(entry.type)?'System':event.automatic?'Working':'Capitalist',title=entry.type==='action'?root.AutomaReport.titles[code]||titles.action:titles[entry.type]||'盤面を更新';
+ const event=entry.event||{},p=event.plan||{},code=p.action,steps=[],actor=/^(production|scoring|preparation|gameEnd|election)/.test(entry.type)?'System':event.automatic?(a.automaClass||'Working'):(a.humanClass||'Capitalist'),title=['action','workingBasic'].includes(entry.type)?root.AutomaReport.titles[code]||titles.action:entry.type==='start'&&a.automaClass==='Capitalist'?'資本家の手番':titles[entry.type]||'盤面を更新';
  if(entry.type==='electionDeclare'){const el=a.election;return {actor,title:'投票駒を公開',entry:entry.type,before:a,after:b,steps:[{kind:'election-reveal',proposal:el.queue[el.current],number:el.current+1,count:el.queue.length,cubes:{...b.election.cubes},sides:{...b.election.sides}}],newCompanies:[],removedCompanies:[]};}
  const add=step=>{if(!('quantity'in step)||step.quantity>0)steps.push(step);};
- if(entry.type==='start'&&b.card?.number)add({kind:'ai-card',number:String(b.card.number),owner:'Working'});
- if(event.cardUid&&!event.automatic&&root.PlayerCards.mainEvents.has(entry.type))add({kind:'hand-card',uid:event.cardUid,owner:'Capitalist'});
+ if(entry.type==='start'&&b.card?.number)add({kind:'ai-card',number:String(b.card.number),owner:a.automaClass||'Working'});
+ if(event.cardUid&&!event.automatic&&root.PlayerCards.mainEvents.has(entry.type))add({kind:'hand-card',uid:event.cardUid,owner:actor});
  const newCompanies=[],removedCompanies=[];
  for(const [id,c] of Object.entries(b.records.companies)){const old=a.records.companies[id];if(!old)continue;if(c.status==='built'&&old.status!=='built'){newCompanies.push(id);add({kind:'company-card',id,owner:root.PlayerCards.companyDefinition(b.records,id).class});}if(c.status!=='built'&&old.status==='built')removedCompanies.push(id);}
  const moneyChanges=[];
@@ -27,7 +27,7 @@ function frame(transition){
   }
   for(const purchase of p.purchases||[]){const key=purchase.key||p.resource,cost=Number(purchase.workerCost??purchase.cost),tariff=Number(purchase.stateTariff||0),subsidy=Number(purchase.cost)-cost;add({kind:'exchange',resource:key,quantity:purchase.qty,from:endpoint(purchase.source,key),to:endpoint('Working',key),payments:[{from:endpoint('Working'),to:endpoint(purchase.source),quantity:Math.max(0,cost-tariff)},...(tariff?[{from:endpoint('Working'),to:endpoint('State'),quantity:tariff}]:[]),...(subsidy&&purchase.source!=='State'?[{from:endpoint('State'),to:endpoint(purchase.source),quantity:subsidy}]:[])],label:root.GameSymbols.names[key]+'を購入'});}
  }else{
-  const external=entry.type==='playerPurchase'||entry.type==='playerExport'?'Foreign':'Supply';
+  const external=entry.type==='playerPurchase'||entry.type==='playerExport'||entry.type==='workingBasic'&&p.action==='BGS'?'Foreign':'Supply';
   for(const flow of pair(moneyChanges,'money',external))add(flow);
   for(const key of goods){if(entry.type==='electionResolve'&&key==='influence')continue;const changes=[];for(const owner of owners){const storage=owner==='Capitalist'&&['food','luxury'].includes(key)?['regular','freeTrade']:['regular'];for(const area of storage){const delta=value(b,owner,key,area)-value(a,owner,key,area);if(delta)changes.push({point:endpoint(owner,key,{storage:area}),delta});}}
    if(entry.type==='freeAction'&&event.resource===key){const n=value(a,'Working',key)-value(b,'Working',key);add({kind:'use',from:endpoint('Working',key),to:endpoint('Working','prosperity'),quantity:n,resource:key,label:root.GameSymbols.names[key]+'を使用'});}

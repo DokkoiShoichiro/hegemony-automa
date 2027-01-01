@@ -88,7 +88,8 @@ test('failed execution retains the last valid state; automatic loops have a boun
 });
 test('legacy assistant games keep manual progression; unsupported solo setups are rejected',()=>{
  const s=setup({playMode:undefined});assert.deepEqual(E.advanceSolo(s),{state:s,events:[],issue:null});
- assert.throws(()=>setup({automaClass:'Capitalist'}),/ソロ自動進行/);
+ assert(E.isSolo(setup({automaClass:'Capitalist'})));
+ assert.throws(()=>setup({automaClass:'Both'}),/ソロ自動進行/);
  assert.throws(()=>setup({managePlayerCards:false}),/ソロ自動進行/);
  const bad=setup();bad.automaClass='Capitalist';assert.throws(()=>E.validate(bad),/ソロ自動進行/);
 });

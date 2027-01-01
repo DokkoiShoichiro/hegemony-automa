@@ -243,9 +243,9 @@ function renderSoloWorkspace(){
   }
   flow.querySelector('h2')?.after(nav);
  }
- const cap=state.records.personal.Capitalist.values,dock=document.createElement('section');dock.id='soloDock';dock.setAttribute('aria-label','手元の資源と手番の操作');
- const metric=(label,key)=>`<span class="solo-pocket" aria-label="${esc(label+' '+cap[key])}"><small>${S.names[key]?S.icon(key):esc(label)}</small><strong data-solo-pocket="${key}">${['revenue','capital'].includes(key)?S.money(cap[key]):esc(cap[key])}</strong></span>`;
- dock.innerHTML=`<div class="solo-pocket-resources" aria-label="資本家の収入・資本・通常倉庫">${[['収入','revenue'],['資本','capital'],['影響力','influence'],['食料','food'],['ぜいたく品','luxury'],['医療','health'],['教育','education']].map(([label,key])=>metric(label,key)).join('')}</div><div class="solo-dock-actions"><button type="button" id="soloOpenBoard" class="quiet">盤面・政策を見る</button></div>`;
+ const own=E.humanClass(state),cap=state.records.personal[own].values,dock=document.createElement('section');dock.id='soloDock';dock.setAttribute('aria-label','手元の資源と手番の操作');
+ const metric=(label,key)=>`<span class="solo-pocket" aria-label="${esc(label+' '+cap[key])}"><small>${S.names[key]?S.icon(key):esc(label)}</small><strong data-solo-pocket="${key}">${['revenue','capital','cash'].includes(key)?S.money(cap[key]):esc(cap[key])}</strong></span>`;
+ dock.innerHTML=`<div class="solo-pocket-resources" aria-label="手元の資金と資源">${(own==='Working'?[['資金','cash'],['繁栄','prosperity'],['影響力','influence'],['食料','food'],['ぜいたく品','luxury'],['医療','health'],['教育','education']]:[['収入','revenue'],['資本','capital'],['影響力','influence'],['食料','food'],['ぜいたく品','luxury'],['医療','health'],['教育','education']]).map(([label,key])=>metric(label,key)).join('')}</div><div class="solo-dock-actions"><button type="button" id="soloOpenBoard" class="quiet">盤面・政策を見る</button></div>`;
  const actions=dock.querySelector('.solo-dock-actions'),end=$('playerEnd');
  if(end){end.classList.remove('quiet');end.textContent='手番終了';actions.append(end);}else{const button=document.createElement('button');button.type='button';button.textContent=state.phase==='finished'?'最終得点を見る':state.phase==='election'?'投票へ':'選択へ戻る';button.onclick=()=>jump(state.phase==='election'?document.getElementById('tableVoting')||flow:flow);actions.append(button);}
  document.body.append(dock);$('soloOpenBoard').innerHTML=soloIcon('board')+'<span>盤面</span>';$('soloOpenBoard').setAttribute('aria-label','盤面・政策を見る');$('soloOpenBoard').onclick=openSoloBoard;

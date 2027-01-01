@@ -60,7 +60,7 @@ const tradeDeckIds=()=>({export:Object.keys(EXPORT_CARD_DATA),business:Object.ke
 function validTradeDecks(decks){const ids=tradeDeckIds();return decks&&['export','business'].every(type=>Array.isArray(decks[type])&&decks[type].length===ids[type].length&&new Set(decks[type]).size===ids[type].length&&decks[type].every(id=>(type==='export'?EXPORT_CARD_DATA:BUSINESS_DEAL_DATA)[id]));}
 function randomTradeDecks(random=(root.GameRandom?.next||Math.random)){const decks=tradeDeckIds();for(const deck of Object.values(decks))for(let i=deck.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}return decks;}
 function drawTradeCards(s,dealCount){requireThat(Number.isSafeInteger(dealCount)&&dealCount>=0&&dealCount<=2,'商取引カードの枚数が不正です');if(!validTradeDecks(s.tradeDecks))s.tradeDecks=randomTradeDecks();const exportId=s.tradeDecks.export.shift();s.tradeDecks.export.push(exportId);const businessDeals=[];for(let i=0;i<dealCount;i++){const id=s.tradeDecks.business.shift();s.tradeDecks.business.push(id);businessDeals.push(copy(BUSINESS_DEAL_DATA[id]));}return {exportCard:copy(EXPORT_CARD_DATA[exportId]),businessDeals};}
-function drawAutomaCard(s,providedDeck){const fallback=s.automaClass==='Capitalist'?Object.keys(root.CCAJudge?.CARD_DATA||{}):deckNumbers();if(!validDeck(s.aiDeck)){s.aiDeck=validDeck(providedDeck)?providedDeck.map(String):fallback;s.aiDiscard=[];}if(!s.aiDeck.length&&s.automaMode==='Both'){requireThat(s.aiDiscard?.length,'AIカードの山札と捨て札が空です');s.aiDeck=[...s.aiDiscard];for(let i=s.aiDeck.length-1;i>0;i--){const j=Math.floor((root.GameRandom?.next||Math.random)()*(i+1));[s.aiDeck[i],s.aiDeck[j]]=[s.aiDeck[j],s.aiDeck[i]];}s.aiDiscard=[];}requireThat(s.aiDeck.length,'AIカードの山札が空です');const number=String(s.aiDeck.shift()),c=catalog(s)?.CARD_DATA?.[number];requireThat(c,'AIカードの登録データがありません');s.aiDiscard??=[];s.aiDiscard.push(number);delete s.automaCheckSummary;s.card={number,order:[...c.order],policies:c.policies.map(String),bonus:c.bonus};s.phase='checks';s.index=0;return number;}
+function drawAutomaCard(s,providedDeck){const fallback=s.automaClass==='Capitalist'?Object.keys(root.CCAJudge?.CARD_DATA||{}):deckNumbers();if(!validDeck(s.aiDeck)){s.aiDeck=validDeck(providedDeck)?providedDeck.map(String):fallback;s.aiDiscard=[];}if(!s.aiDeck.length&&(s.automaMode==='Both'||s.automaClass==='Capitalist')){requireThat(s.aiDiscard?.length,'AIカードの山札と捨て札が空です');s.aiDeck=[...s.aiDiscard];for(let i=s.aiDeck.length-1;i>0;i--){const j=Math.floor((root.GameRandom?.next||Math.random)()*(i+1));[s.aiDeck[i],s.aiDeck[j]]=[s.aiDeck[j],s.aiDeck[i]];}s.aiDiscard=[];}requireThat(s.aiDeck.length,'AIカードの山札が空です');const number=String(s.aiDeck.shift()),c=catalog(s)?.CARD_DATA?.[number];requireThat(c,'AIカードの登録データがありません');s.aiDiscard??=[];s.aiDiscard.push(number);delete s.automaCheckSummary;s.card={number,order:[...c.order],policies:c.policies.map(String),bonus:c.bonus};s.phase='checks';s.index=0;return number;}
 // Each row array is stored from nearest to farthest from its marker. The UI
 // reverses Action rows because Action cards sit on the marker's left side.
 const initial=()=>({version:1,automaClass:'Working',round:1,turn:1,phase:'start',index:0,actions:{0:['SA','STR','DEM'],1:['AW','BGS','PB']},policies:{0:['2','4','6'],1:['1','5']},aside:{actions:{},policies:{3:'initial',7:'initial'}},positions:{1:'B',2:'B',3:'A',4:'B',5:'B',6:'B',7:'B'},proposals:{},card:null,facts:'',log:[]});
@@ -252,7 +252,7 @@ function checkAll(state){
  }
  return s;
 }
-function applyPolicyRecords(s,id,from,to,positions){if(isSolo(s)&&from!==to&&['4','5','6'].includes(String(id))){s.priceAdjustment??=[];for(const key of (String(id)==='4'?['health']:String(id)==='5'?['education']:['food','luxury']))if(!s.priceAdjustment.includes(key))s.priceAdjustment.push(key);}if(root.StatePlayer?.active(s)&&id==='1'&&from!==to){root.StatePlayer.beginPublicSector(s,from,to);return s.records;}return root.WCARecords.applyPolicyChange(s.records,id,from,to,positions);}
+function applyPolicyRecords(s,id,from,to,positions){if(isSolo(s)&&humanClass(s)==='Capitalist'&&from!==to&&['4','5','6'].includes(String(id))){s.priceAdjustment??=[];for(const key of (String(id)==='4'?['health']:String(id)==='5'?['education']:['food','luxury']))if(!s.priceAdjustment.includes(key))s.priceAdjustment.push(key);}if(root.StatePlayer?.active(s)&&id==='1'&&from!==to){root.StatePlayer.beginPublicSector(s,from,to);return s.records;}return root.WCARecords.applyPolicyChange(s.records,id,from,to,positions);}
 function proposeState(s,p){if(p.directPolicy){s.records=applyPolicyRecords(s,p.id,s.positions[p.id],p.position,s.positions);s.positions[p.id]=p.position;updatePolicyPriorities(s,p.id,p.position);return;}const id=String(p.id),from=s.positions[id],target=p.position??p.target,v=s.records.personal.State.values;requireThat(/^[1-7]$/.test(id)&&['A','B','C'].includes(target)&&(p.radical&&!p.immediate?target!==from:Math.abs(target.charCodeAt(0)-from.charCodeAt(0))===1)&&!s.proposals[id],'未提議の政策の提議可能な区画を選んでください');requireThat(v.billMarkers>0,'法案マーカーがありません');if(p.immediate){if(!p.freeImmediate){requireThat(v.influence>=1,'即時投票には個人影響力1が必要です');v.influence--;}beginElection(s,[{id,from,target,proposer:'State',immediate:true}],'immediate','player');}else{v.billMarkers--;s.proposals[id]={from,target,proposer:'State',round:s.round,turn:s.turn};}}
 function reduce(state,e){
  const seed=e.type==='setup'?(e.randomSeed??GR.freshSeed()):GR.seedFor(state);requireThat(GR.validSeed(seed),'抽選のシードが不正です');
@@ -275,7 +275,7 @@ function reduceEvent(state,e){requireThat(!state.voteReview||['electionContinue'
   if(three){requireThat(automaticImmigration,'3人戦では移民カード山札が必要です');const middleCards=drawImmigrationCards(s,2),human=e.automaClass==='ThreeWorking'?'Working':e.automaClass==='ThreeCapitalist'?'Capitalist':four?'State':'Middle';s.records=root.MiddleClass.setup(prepared,{...e,humanClass:human},initialCards,middleCards);if(human!=='Middle'){delete s.automaStates[human];const middle={...middleInitial(),aiDeck:validDeck(e.middleDeck)?e.middleDeck.map(String):deckNumbers(),aiDiscard:[]};s.automaStates.Middle=automaSnapshot(middle);s.automaClass=automaIds(s)[0];for(const key of automaKeys)s[key]=copy(s.automaStates[s.automaClass][key]);}s.phase=roundOpeningPhase(s);}
   if(four){root.StatePlayer.setup(s,e);s.phase='start';}
   if(e.managePlayerCards===true){requireThat(root.PlayerCards,'プレイヤーカードモジュールが必要です');s.playerCards=root.PlayerCards.create(s.records,e.playerCardDecks);}
-  if(e.playMode==='solo'){requireThat(e.players===2&&!both&&automaClass==='Working'&&s.playerCards,'ソロ自動進行は資本家プレイヤー対労働者オートマの新規ゲームに対応しています');s.playMode='solo';}
+  if(e.playMode==='solo'){requireThat(e.players===2&&!both&&['Working','Capitalist'].includes(automaClass)&&s.playerCards,'ソロ自動進行は2人戦の労働者または資本家プレイヤーに対応しています');s.playMode='solo';}
   note=`${s.records.setup.players}人ゲームの初期状態を適用（${three?`${humanClass(s)}プレイヤー＋${automaIds(s).join('・')}オートマ`:both?'労働者オートマ対資本家オートマ':automaClass==='Capitalist'?'資本家':'労働者'}）`;break;
  }
  case 'record':
@@ -439,6 +439,7 @@ function reduceEvent(state,e){requireThat(!state.voteReview||['electionContinue'
   {const restore=()=>{if(s.aside.actions.STR==='strikeTokens')place(s,'actions','STR',0);for(let i=1;i<=7;i++){const id=String(i);if(s.round===5&&i===7){aside(s,'policies',id,'finalRound');continue;}if(!(id in s.aside.policies))continue;const desired=priorityDesired(s,id),d=Math.abs(s.positions[id].charCodeAt(0)-desired.charCodeAt(0));if(d)place(s,'policies',id,d-1);else if(s.aside.policies[id]==='bill:resolved')aside(s,'policies',id,'desired');}};if(s.automaMode==='Both'){for(const owner of automaIds(s))withAutoma(s,owner,restore);activateAutoma(s,automaIds(s)[0]);}else restore();}note=`ラウンド${s.round}の準備を反映（利息・繁栄度・新規労働者・市場・カード・優先順位）`;break;
  default:throw Error('不明な操作です');
  }
+ if(isSolo(s)&&s.automaClass==='Capitalist'){const c=s.records.personal.Capitalist.values;if(state.positions[6]!==s.positions[6]){c.foodPrice=s.positions[6]==='A'?15:12;c.luxuryPrice=s.positions[6]==='A'?10:8;}if(state.positions[4]!==s.positions[4])c.healthPrice=s.positions[4]==='C'?10:8;if(state.positions[5]!==s.positions[5])c.educationPrice=s.positions[5]==='C'?10:8;}
  if(playerFree){requireThat(freeAllowed(state,playerFree.owner,playerFree.action),'この手番のフリーアクションは使用済みです。入れ替えを選んだ場合は入れ替えだけを繰り返せます');s.playerFreeAction=playerFree;}
  if(played){if(played.owner==='Working')s.workingBasicUsed=true;if(played.owner==='Middle')s.middleBasicUsed=true;note+=`（${played.definition.name}を手札から捨て札へ）`;}
  if(s.automaMode==='Both')for(const [id,p] of Object.entries(s.proposals))for(const owner of automaIds(s))withAutoma(s,owner,()=>{aside(s,'policies',id,'bill:'+p.proposer);});
@@ -447,7 +448,7 @@ function reduceEvent(state,e){requireThat(!state.voteReview||['electionContinue'
  if(state.records?.common.tokens?.demonstration&&s.records?.common.tokens?.demonstration){const built=Object.entries(s.records.companies).some(([id,c])=>c.status==='built'&&state.records.companies[id]?.status!=='built'&&c.slots.some(x=>x.owner==='Working'));if(built&&!root.WCARecords.demonstrationStatus(s.records).eligible){s.records.common.tokens.demonstration=false;withAutoma(s,'Working',()=>{if(s.aside.actions.DEM==='demonstration')place(s,'actions','DEM',0);});note+='（デモ解消）';}}
  const entry={at:new Date().toISOString(),turn:s.turn,type:e.type,note,event:copy(e)};if(e.type==='preparationApply'){entry.preparation=preparationReceipt(state,s);entry.note+='／'+preparationImmigrationNote(entry.preparation);}s.log.push(entry);storeAutoma(s);validate(s);return s;
 }
-function isSolo(s){return s.playMode==='solo'&&s.records?.setup?.players===2&&s.automaMode==='Single'&&s.automaClass==='Working'&&!!s.playerCards;}
+function isSolo(s){return s.playMode==='solo'&&s.records?.setup?.players===2&&s.automaMode==='Single'&&['Working','Capitalist'].includes(s.automaClass)&&s.records.participants[s.automaClass]==='automa'&&s.records.participants[s.automaClass==='Working'?'Capitalist':'Working']==='human'&&!!s.playerCards;}
 function soloDeclaration(s,sides={},random=GR.forState(s,'event:electionDeclare')){
  const p=currentElection(s),decisions={};
  for(const id of voters(s)){
@@ -484,6 +485,7 @@ function nextSoloEventCore(s,random){
  case 'production':{
   const step=s.production.step;
   if(step==='produce')return {type:'productionProduce'};
+  if(step==='needs'&&humanClass(s)==='Working'&&root.WCARecords.foodNeedPreview(s.records,s.positions[6]).shortage>0)return null;
   if(step==='needs')return {type:'productionNeeds',plan:root.WCARecords.foodNeedPlan(s.records,s.positions[6])};
   if(step==='imf')return {type:'productionImf'};
   if(step==='taxes')return {type:'productionTaxes'};
@@ -508,7 +510,7 @@ function nextSoloEventCore(s,random){
  default:throw Error('自動進行の状態を確認してください');
  }
 }
-function transitionView(s){return {records:s.records,positions:s.positions,proposals:s.proposals,round:s.round,turn:s.turn,card:s.card,phase:s.phase,election:s.election,lastElection:s.lastElection,voteReview:s.voteReview,lastPlayerCard:s.lastPlayerCard,lastPurchase:s.lastPurchase,lastExport:s.lastExport};}
+function transitionView(s){return {automaClass:s.automaClass,humanClass:humanClass(s),records:s.records,positions:s.positions,proposals:s.proposals,round:s.round,turn:s.turn,card:s.card,phase:s.phase,election:s.election,lastElection:s.lastElection,voteReview:s.voteReview,lastPlayerCard:s.lastPlayerCard,lastPurchase:s.lastPurchase,lastExport:s.lastExport};}
 function captureTransition(before,after){return {before:transitionView(before),after:transitionView(after),entry:after.log.at(-1)};}
 function advanceSolo(state,{random,limit=256,transitions=false}={}){
  let s=state;const events=[],frames=[];const result=issue=>({state:s,events,issue,...(transitions?{transitions:frames}:{})});

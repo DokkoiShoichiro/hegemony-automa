@@ -2,7 +2,7 @@
 'use strict';
 const M=root.AutomaReport,S=root.GameSymbols,esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const systemTitles={productionProduce:'生産・賃金',productionNeeds:'食料の購入',productionTaxes:'納税',productionImf:'IMF',scoringApply:'ラウンド得点',preparationApply:'ラウンド準備',gameEndApply:'最終得点',electionResolve:'投票結果'};
-const playerTitles={policyPriceAdjust:'政策変更後の価格',playerBuild:'設立',playerPurchase:'仕入れ',playerExport:'輸出',playerSell:'売却',playerLobby:'ロビー',playerPressure:'政治的圧力',playerPolicy:'法案提議',playerWage:'賃金',playerCardReveal:'カードを公開',playerCardContinue:'カード効果',playerCardEffect:'カード効果',capitalistFree:'フリー'};
+const playerTitles={workingBasic:'基本行動',workingPolicy:'法案提議',workingLoan:'借入返済',workingSwap:'労働者の入れ替え',freeAction:'資源を使用',policyPriceAdjust:'政策変更後の価格',playerBuild:'設立',playerPurchase:'仕入れ',playerExport:'輸出',playerSell:'売却',playerLobby:'ロビー',playerPressure:'政治的圧力',playerPolicy:'法案提議',playerWage:'賃金',playerCardReveal:'カードを公開',playerCardContinue:'カード効果',playerCardEffect:'カード効果',capitalistFree:'フリー'};
 const signed=n=>(n>0?'＋':'')+n,goods=(key,n)=>S.icon(key)+esc(n),money=n=>S.money(n),join=xs=>xs.filter(Boolean).join(' · ');
 const actionPriority=Object.fromEntries(['vote-exchange','proposal','vote','build','sell','production','purchase','export','sale','workers','return-workers','machinery','votes','draw','reveal','remove-votes','capital','wage','price'].map((kind,i)=>[kind,i]));
 let rows=[],dialog=null,opener=null,logState=null;
@@ -10,6 +10,7 @@ function name(s,id){return root.PlayerCards.companyDefinition(s.records,id)?.nam
 function outcome(report,owner){if(!report)return [];return report.values.filter(x=>x.owner===owner&&['vp','prosperity','wealth','loans'].includes(x.key)).map(x=>x.key==='vp'?S.icon('vp',signed(x.after-x.before)):(x.key==='prosperity'?'繁栄 ':x.key==='wealth'?'富 ':'借入 ')+signed(x.after-x.before));}
 function cost(report,owner){if(!report)return null;const keys=owner==='Capitalist'?['revenue','capital']:['cash'];return report.values.filter(x=>x.owner===owner&&keys.includes(x.key)).reduce((n,x)=>n+x.after-x.before,0)-report.values.filter(x=>x.owner===owner&&x.key==='loans').reduce((n,x)=>n+Math.max(0,x.after-x.before)*50,0);}
 function aiSummary(s,view){
+ if(view.report?.owner==='Capitalist'){const parts=view.rows.map(x=>x.kind==='policy'?esc(M.policies[Number(x.id)-1])+' '+esc(x.from)+'→'+esc(x.target):esc(x.text||''));for(const v of view.report.values.filter(x=>x.owner==='Capitalist')){if(['revenue','capital'].includes(v.key))parts.push((v.key==='revenue'?'収入 ':'資本 ')+money(signed(v.after-v.before)));else if(v.key==='influence')parts.push(goods('influence',signed(v.after-v.before)));else if(v.key==='vp')parts.push(S.icon('vp',signed(v.after-v.before)));}return join(parts);}
  const p=view.action.event?.plan||{},parts=[];
  if(view.code==='BGS'){for(const x of p.purchases||[])parts.push(esc(M.classes[x.source]||x.source)+'から '+goods(x.key||p.resource,x.qty));if(Number.isFinite(p.workerCost??p.cost))parts.push(money(-(p.workerCost??p.cost)));if(p.bonusCash)parts.push('給付 '+money(p.bonusCash));}
  else for(const x of view.rows){if(x.kind==='workers')parts.push(esc(name(s,x.id))+' '+x.quantity+'人');else if(x.kind==='strike')parts.push(esc(name(s,x.id)));else if(x.kind==='union')parts.push(esc(M.industries[x.industry])+'組合');else if(x.kind==='policy')parts.push(esc(M.policies[Number(x.id)-1])+' '+esc(x.from)+'→'+esc(x.target)+(x.resolved===true?' 可決':x.resolved===false?' 否決':x.immediate?' 即時投票':' 提議'));else if(x.kind==='change')parts.push(x.key==='cash'?money(signed(x.after-x.before)):x.key==='vp'?S.icon('vp',signed(x.after-x.before)):goods(x.key,signed(x.after-x.before)));else if(x.kind==='votes'&&x.amount!==null)parts.push('投票袋 '+signed(x.amount));else if(x.kind==='text'&&view.code==='SA')parts.push(esc(x.text));}
@@ -33,7 +34,15 @@ function actionText(s,x){
  if(x.kind==='draw')return '投票袋から'+x.quantity+'個を公開';if(x.kind==='reveal')return '輸出カード'+x.quantity+'枚を公開';
  if(x.kind==='remove-votes')return x.quantity?'投票駒'+x.quantity+'個を除去':'公開した投票駒を袋へ戻す';return '';
 }
-function playerSummary(s,entry){
+function workingSummary(s,entry){const r=M.report(entry),e=entry.event||{},p=e.plan||{},parts=[];let title=entry.type==='workingBasic'?({AW:'労働者を配置',BGS:'商品・サービスを購入',STR:'ストライキ',DEM:'デモ',PRESSURE:'政治的圧力'})[p.action]||'基本行動':playerTitles[entry.type],cardName=r?.cardEffect?.name||root.PlayerCards.card('Working',e.cardUid)?.name||'';
+ if(entry.type==='freeAction')title=(S.names[e.resource]||e.resource)+'を使用';
+ if(entry.type==='workingBasic'&&p.action==='BGS')for(const x of p.purchases||[])parts.push(esc(M.classes[x.source]||x.source)+'から '+goods(p.resource,x.qty));
+ const concrete=(r?.actions||[]).map(x=>actionText(s,x)).filter(Boolean);if(concrete.length){if(entry.type==='playerCardEffect'||entry.type==='playerCardContinue')title=concrete.shift();parts.push(...concrete.map(esc));}
+ if(entry.type==='workingPolicy')parts.push(esc(actionText(s,{kind:'proposal',id:e.id,from:r?.actions?.find(x=>x.kind==='proposal')?.from,to:e.position,immediate:e.immediate})));
+ for(const v of r?.values.filter(x=>x.owner==='Working')||[]){const d=v.after-v.before;if(v.key==='cash')parts.push(money(signed(d)));else if(['food','health','education','luxury','influence','vp'].includes(v.key))parts.push(goods(v.key,signed(d)));else if(['prosperity','loans','workerCount'].includes(v.key))parts.push(({prosperity:'繁栄 ',loans:'借入 ',workerCount:'労働者 '})[v.key]+signed(d));}
+ if(entry.type==='workingBasic'&&p.action==='PRESSURE'){const v=r?.votes.find(x=>x.owner==='Working');parts.push('投票袋 '+signed(v?v.after-v.before:0));}
+ return {title:title||cardName||'カード効果',summary:join(parts),...(cardName?{cardName}: {})};}
+function playerSummary(s,entry){if(M.report(entry)?.owner==='Working'||entry.event?.cardUid?.startsWith('wc_')||entry.type.startsWith('working')||entry.type==='freeAction')return workingSummary(s,entry);
  const e=entry.event||{},p=e.plan||{},r=M.report(entry),parts=[],cash=cost(r,'Capitalist');let title=playerTitles[entry.type],cardName='';const cardEvent=['playerCardEffect','playerCardContinue','playerCardReveal'].includes(entry.type);
  if(cardEvent){cardName=r?.cardEffect?.name||root.PlayerCards.card('Capitalist',e.cardUid)?.name||'';const actions=Array.isArray(r?.actions)?r.actions.slice().sort((a,b)=>(actionPriority[a.kind]??99)-(actionPriority[b.kind]??99)):[];const concrete=actions.map(x=>actionText(s,x)).filter(Boolean);if(!concrete.length&&String(root.PlayerCards.effects[String(e.cardUid||'').split('#')[0]]||'').startsWith('politics')&&p.id&&p.position)concrete.push(actionText(s,{kind:'proposal',id:p.id,to:p.position,immediate:p.immediate}));if(concrete.length){title=concrete[0];parts.push(...concrete.slice(1).map(esc));}else title=cash>0?'資金を獲得':cardName||title;}
  if(['playerBuild','playerSell','playerWage'].includes(entry.type))parts.push(esc(name(s,e.id)));
@@ -86,8 +95,8 @@ function items(s,snapshots=[]){
  const ai=new Map(M.turns(s).map(t=>[t.actionIndex,t])),out=[];let round=1;
  for(let id=0;id<s.log.length;id++){
   const entry=s.log[id],r=M.report(entry);if(entry.type==='setup'){out.length=0;round=1;continue;}const turn=ai.get(id);
-  if(turn){const view=M.describe(s,turn,snapshots);out.push({id,owner:'Working',round:view.round,turn:view.turn,title:view.title,summary:aiSummary(s,view),automaTurn:view.id});}
-  else if(playerTitles[entry.type])out.push({id,owner:'Capitalist',round:r?.round||round,turn:r?.turn||entry.turn,...playerSummary(s,entry)});
+  if(turn){const view=M.describe(s,turn,snapshots);out.push({id,owner:view.report?.owner||'Working',round:view.round,turn:view.turn,title:view.title,summary:aiSummary(s,view),automaTurn:view.id});}
+  else if(playerTitles[entry.type]&&!(entry.type==='freeAction'&&entry.event?.automatic))out.push({id,owner:r?.owner||((entry.type.startsWith('working')||entry.type==='freeAction')?'Working':'Capitalist'),round:r?.round||round,turn:r?.turn||entry.turn,...playerSummary(s,entry)});
   else if(systemTitles[entry.type]){
    if(entry.type==='productionImf'&&entry.note==='IMF介入なし')continue;
    let parts=[];

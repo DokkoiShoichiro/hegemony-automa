@@ -31,7 +31,7 @@ function makeGhosts(run){for(const frame of run.frames)for(const id of frame.rem
 function paint(run,view,{cards=true,force=false}={}){
  if(run.closed&&!force||!run.stage.isConnected)return;
  const round=run.stage.querySelector('.solo-stage-round');if(round)round.innerHTML=`${view.round}<small>/5</small><span> · ${view.turn}/5手番</span>`;
- for(const node of run.stage.querySelectorAll('[data-solo-pocket]')){const key=node.dataset.soloPocket,n=ownerValue(view,'Capitalist',key);node.innerHTML=moneyKeys.includes(key)?S.money(n):String(n);}
+ for(const node of run.stage.querySelectorAll('[data-solo-pocket]')){const key=node.dataset.soloPocket,n=ownerValue(view,view.humanClass||'Capitalist',key);node.innerHTML=moneyKeys.includes(key)?S.money(n):String(n);}
  for(const node of run.stage.querySelectorAll('[data-scene-value]')){const [owner,key]=node.dataset.sceneValue.split('.'),n=ownerValue(view,owner,key);node.innerHTML=moneyKeys.includes(key)?S.money(n):key==='vp'?S.icon('vp',n):String(n);}
  for(const owner of ['Capitalist','Working']){const node=run.stage.querySelector(owner==='Capitalist'?'.capital-score':'.working-score');if(node)node.innerHTML=(owner==='Capitalist'?'資本家 ':'')+S.icon('vp',ownerValue(view,owner,'vp'))+(owner==='Working'?' 労働者':'');}
  for(const node of run.stage.querySelectorAll('[data-scene-public]'))node.textContent=String(M.value(view,'State',node.dataset.scenePublic));
@@ -81,7 +81,7 @@ async function revealAiCard(run,step,frame){
 async function card(run,step,frame){
  if(step.kind==='ai-card')return revealAiCard(run,step,frame);
  const token=document.createElement('div');token.className='scene-card-reveal';
- if(step.kind==='hand-card'){token.classList.add('playing-card');token.innerHTML=root.Tabletop.cardFace(root.PlayerCards.card('Capitalist',step.uid),step.uid);}
+ if(step.kind==='hand-card'){token.classList.add('playing-card');token.innerHTML=root.Tabletop.cardFace(root.PlayerCards.card(step.owner||'Capitalist',step.uid),step.uid);}
  else{const d=root.PlayerCards.companyDefinition(frame.after.records,step.id),empty=copy(frame.after);empty.records.companies[step.id].slots.forEach(x=>{x.owner='empty';x.committed=false;});empty.records.companies[step.id].operating='no';token.innerHTML=root.CompanyCards.face(empty,d,{owned:true,eager:true});spotlight(run,step.id);}
  run.layer.append(token);const board=rect(run.focus),to=step.id?rect(run.actors.querySelector('[data-motion-company]'))||board:board,from=run.geometry[step.id||step.uid]||{x:board.x-40,y:board.y+45};token.style.left=from.x+'px';token.style.top=from.y+'px';
  const dx=(to?.x||board.x)-from.x,dy=(to?.y||board.y)-from.y;
