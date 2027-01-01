@@ -144,10 +144,19 @@ async function placeMachinery(run,step){
  const dx=to.x-from.x,dy=to.y-from.y;await animate(run,token,[{transform:'translate(-50%,-50%) scale(.8) rotate(-50deg)',opacity:0},{transform:`translate(calc(-50% + ${dx*.5}px),calc(-50% + ${dy*.5-40}px)) scale(1.1) rotate(20deg)`,opacity:1,offset:.5},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.5) rotate(-8deg)`,opacity:1}],{duration:run.reduced?120:1000,easing:'cubic-bezier(.2,.65,.3,1)',fill:'forwards'});
  token.remove();run.flying=false;if(run.closed)return;run.view.records.companies[step.id].machinery=true;paint(run,run.view);pulse(run,run.actors.querySelector('[data-machinery-token]'));await sleep(run,run.reduced?30:400);
 }
+async function voteExchange(run,step){
+ const labels={Working:'労働者',Middle:'中産階級',Capitalist:'資本家'},cubes=(owner,n)=>`<span class="exchange-cubes">${Array.from({length:Math.min(n,8)},()=>`<i class="scene-vote-cube" data-owner="${owner}"></i>`).join('')}<b>${labels[owner]} ${n}個</b></span>`,removed=Object.entries(step.drawn).filter(([owner,n])=>owner!==step.owner&&n),own=Number(step.drawn[step.owner]||0);
+ const show=async(phase,title,html)=>{if(run.closed)return;run.stage.dataset.exchangePhase=phase;run.status.textContent='利益団体 · '+title;run.actors.innerHTML=`<section class="scene-vote-exchange"><h2>${title}</h2>${html}</section>`;await animate(run,run.actors.firstElementChild,[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}],{duration:run.reduced?80:350,fill:'forwards'});await sleep(run,run.reduced?150:1800);};
+ await show('reveal','袋から公開','<div class="exchange-revealed">'+Object.entries(step.drawn).filter(([,n])=>n).map(([owner,n])=>cubes(owner,n)).join('')+'</div>'+(step.refills.length?'<small>途中で投票袋を補充</small>':''));
+ await show('replace','他階級のキューブを置換',`<div class="exchange-source">${removed.map(([owner,n])=>cubes(owner,n)).join('')}</div><strong class="exchange-arrow">↓</strong>${cubes(step.owner,step.added)}${step.added<3?'<small>自分のサプライから追加できた個数を表示</small>':''}`);
+ await show('return','投票袋へ戻す',cubes(step.owner,own+step.added)+`<small>公開した自分の駒 ${own}個 ＋ 追加 ${step.added}個</small><div class="exchange-totals">${step.totals.map(x=>`<p>${labels[x.owner]} <b>${x.before} → ${x.after}個</b></p>`).join('')}</div>`);
+ delete run.stage.dataset.exchangePhase;
+}
 async function perform(run,step,frame){
  const companyId=step.id||step.to?.id||step.from?.id;run.focusId=run.view.records.companies[companyId]?companyId:null;run.policyId=['policy','proposal'].includes(step.kind)?String(step.id):null;run.focusRole=step.from?.id&&!step.to?.id?'source':'target';run.resource=M.goods.includes(step.resource||step.from?.resource)?step.resource||step.from.resource:null;run.presentation=step.kind==='worker'||step.kind==='benefit'&&step.population>0?'worker':'goods';run.focus.dataset.kind=step.kind;run.route.textContent='';layoutFocus(run);
  delete run.stage.dataset.rewardPhase;delete run.stage.dataset.ballotPhase;run.bar.querySelector('.scene-playback-actor').textContent=names[frame.actor]||'';
  run.stage.dataset.sceneStep=step.kind;run.status.textContent=step.label||frame.title;run.progress.style.setProperty('--step',String((run.done+1)/run.total*100)+'%');
+ if(step.kind==='vote-exchange')return voteExchange(run,step);
  if(step.kind==='machinery')return placeMachinery(run,step);
  if(step.kind==='election-reveal')return ballotReveal(run,step);
  if(step.kind==='election-count')return ballotCount(run,step);

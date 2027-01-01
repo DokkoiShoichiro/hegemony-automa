@@ -4,7 +4,7 @@ const M=root.AutomaReport,S=root.GameSymbols,esc=x=>String(x??'').replace(/[&<>"
 const systemTitles={productionProduce:'生産・賃金',productionNeeds:'食料の購入',productionTaxes:'納税',productionImf:'IMF',scoringApply:'ラウンド得点',preparationApply:'ラウンド準備',gameEndApply:'最終得点',electionResolve:'投票結果'};
 const playerTitles={policyPriceAdjust:'政策変更後の価格',playerBuild:'設立',playerPurchase:'仕入れ',playerExport:'輸出',playerSell:'売却',playerLobby:'ロビー',playerPressure:'政治的圧力',playerPolicy:'法案提議',playerWage:'賃金',playerCardReveal:'カードを公開',playerCardContinue:'カード効果',playerCardEffect:'カード効果',capitalistFree:'フリー'};
 const signed=n=>(n>0?'＋':'')+n,goods=(key,n)=>S.icon(key)+esc(n),money=n=>S.money(n),join=xs=>xs.filter(Boolean).join(' · ');
-const actionPriority=Object.fromEntries(['proposal','vote','build','sell','production','purchase','export','sale','workers','return-workers','machinery','votes','draw','reveal','remove-votes','capital','wage','price'].map((kind,i)=>[kind,i]));
+const actionPriority=Object.fromEntries(['vote-exchange','proposal','vote','build','sell','production','purchase','export','sale','workers','return-workers','machinery','votes','draw','reveal','remove-votes','capital','wage','price'].map((kind,i)=>[kind,i]));
 let rows=[],dialog=null,opener=null;
 function name(s,id){return root.PlayerCards.companyDefinition(s.records,id)?.name_jp||'企業';}
 function outcome(report,owner){if(!report)return [];return report.values.filter(x=>x.owner===owner&&['vp','prosperity','wealth','loans'].includes(x.key)).map(x=>x.key==='vp'?S.icon('vp',signed(x.after-x.before)):(x.key==='prosperity'?'繁栄 ':x.key==='wealth'?'富 ':'借入 ')+signed(x.after-x.before));}
@@ -19,6 +19,7 @@ function aiSummary(s,view){
 }
 function actionText(s,x){
  const company=x.id&&s.records.companies[x.id]?name(s,x.id):'',policy=M.policies[Number(x.id)-1]||'政策'+x.id;
+ if(x.kind==='vote-exchange'){const removed=Object.entries(x.drawn).filter(([owner,n])=>owner!==x.owner&&n).map(([owner,n])=>M.classes[owner]+n+'個').join('・');return '投票駒を置換 '+removed+' → '+M.classes[x.owner]+x.added+'個';}
  if(x.kind==='proposal')return policy+' '+(x.from?x.from+'→':'→')+x.to+'へ提議'+(x.immediate?'（即時投票）':'');
  if(x.kind==='vote')return policy+' '+x.from+'→'+x.to+'を即時投票';
  if(x.kind==='build')return company+'を設立';if(x.kind==='sell')return company+'を売却';
@@ -50,6 +51,7 @@ function playerSummary(s,entry){
   if(p.action==='BONUS')parts.push(esc(name(s,p.id)));
   if(p.action==='STORAGE')parts.push(S.icon(p.resource));
  }
+ if(r?.actions?.some(x=>x.kind==='vote-exchange')||cardName==='利益団体')for(const x of r?.votes||[])parts.push(esc(M.classes[x.owner])+' 袋内 '+x.before+'→'+x.after+'個');
  if(['playerCardEffect','playerCardContinue'].includes(entry.type)&&r)for(const x of r.values.filter(x=>x.owner==='Capitalist'&&['food','luxury','health','education','influence','freeTradeFood','freeTradeLuxury'].includes(x.key)))parts.push(goods(x.key==='freeTradeFood'?'food':x.key==='freeTradeLuxury'?'luxury':x.key,signed(x.after-x.before)));
  if(cash)parts.push(money(signed(cash)));parts.push(...outcome(r,'Capitalist'));
  return {title,summary:join(parts),...(cardName?{cardName}: {})};

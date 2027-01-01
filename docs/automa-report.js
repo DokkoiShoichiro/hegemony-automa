@@ -30,6 +30,7 @@ function playerActions(before,after,entry,report){
   for(const index of p.transactions||[]){const offer=b.trade?.exportCard?.offers?.[index];if(offer)out.push({kind:'export',resource:offer.resource,quantity:offer.quantity});}
   const effect=root.PlayerCards.effects[last?.id];if(['branding','foodCrisis'].includes(effect)&&p.qty>0)out.push({kind:'export',resource:effect==='branding'?'luxury':'food',quantity:p.qty});
   if(entry.type==='playerCardReveal')out.push({kind:'reveal',quantity:after.pendingPlayerCard?.revealed?.length||0});
+  if(entry.type==='playerCardEffect'&&last?.politics?.type==='politicsInterest'){const x=last.politics;out.push({kind:'vote-exchange',owner:last.owner||'Capitalist',drawn:{...x.drawn},added:x.added,refills:JSON.parse(JSON.stringify(x.refills||[])),totals:report.votes.map(v=>({...v}))});}
   if(entry.type==='playerCardEffect'&&last?.politics?.drawn)out.push({kind:'draw',quantity:Object.values(last.politics.drawn).reduce((n,x)=>n+x,0)});
   if(entry.type==='playerCardContinue'&&before.pendingPlayerCard?.step==='remove')out.push({kind:'remove-votes',quantity:Object.values(p.remove||{}).reduce((n,x)=>n+x,0)});
   if(!out.some(x=>['draw','remove-votes'].includes(x.kind)))for(const change of report.votes)out.push({kind:'votes',owner:change.owner,quantity:change.after-change.before});
