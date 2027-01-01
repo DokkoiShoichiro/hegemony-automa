@@ -230,3 +230,7 @@
 .worker-piece-key small { font-size:.7rem; white-space:nowrap; color:#cbd4dd; }
 .intel-worker-requirement .company-person { width:22px; height:32px; }
 .table-staff-slots .worker-meeple { width:30px; height:30px; }
+/* The same skill colours belong to both classes; ownership is shape and clothing. */
+.meeple-uniform{fill:#17222c;stroke:none}.meeple-pocket{fill:var(--meeple-front);stroke:none}
+.compact-worker-icon .worker-uniform{fill:#17222c;stroke:none}.compact-worker-icon .worker-pocket{fill:var(--worker-color,currentColor);stroke:none}
+.compact-worker-icon .worker-icon-outline{stroke-width:3;stroke-linejoin:round}
