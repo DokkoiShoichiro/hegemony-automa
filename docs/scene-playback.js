@@ -16,13 +16,13 @@ function actorHtml(run,owner){
 function focusCompany(run){if(!run.focusId)return '';const def=root.PlayerCards.companyDefinition(run.view.records,run.focusId);return `<article class="scene-focus-company" data-motion-company="${esc(run.focusId)}">${root.CompanyCards.face(run.view,def,{owned:true,live:true,eager:true})}</article>`;}
 function focusPolicy(run){if(!run.policyId)return '';return `<section class="scene-focus-policy"><b>${esc(root.AutomaReport.policies[Number(run.policyId)-1])}</b><div>${['A','B','C'].map(position=>`<span data-motion-policy="${run.policyId}" data-position="${position}" class="${run.view.positions[run.policyId]===position?'policy-token':''}">${position}</span>`).join('')}</div></section>`;}
 function actors(run,owners){
- if(run.closed)return;run.actors.classList.remove('scene-reward-mode');
+ if(run.closed)return;run.actors.classList.remove('scene-reward-mode','scene-ballot-mode');
  run.owners=[...new Set(owners.filter(Boolean))].sort((a,b)=>['Capitalist','State','Foreign','Supply','Working'].indexOf(a)-['Capitalist','State','Foreign','Supply','Working'].indexOf(b));if(!run.owners.length)run.owners=['Working'];if(run.owners.length>2)run.owners=run.owners.slice(0,2);
  const sourceCompany=run.focusId&&run.focusRole==='source',visible=sourceCompany?run.owners.filter(owner=>owner!=='Supply'):run.owners;
  run.actors.innerHTML=(sourceCompany?focusCompany(run):'')+visible.map(owner=>actorHtml(run,owner)).join('')+(!sourceCompany?focusCompany(run):'')+focusPolicy(run);run.actors.classList.toggle('one-actor',visible.length+(run.focusId||run.policyId?1:0)===1);
 }
 function layoutFocus(run){
- if(run.closed)return;const board=$('soloStageBoard').getBoundingClientRect(),topSafe=document.querySelector('.solo-stage-top').getBoundingClientRect().bottom+8,bottomSafe=innerHeight-56,width=Math.min(840,innerWidth-20,Math.max(300,board.width-16)),height=Math.min(350,Math.max(280,board.height-16),bottomSafe-topSafe),left=Math.max(10,Math.min(innerWidth-width-10,board.x+(board.width-width)/2)),top=Math.max(topSafe,Math.min(bottomSafe-height,board.y+(board.height-height)/2));
+ if(run.closed)return;const board=$('soloStageBoard').getBoundingClientRect(),topSafe=document.querySelector('.solo-stage-top').getBoundingClientRect().bottom+8,bottomSafe=innerHeight-56,width=Math.min(840,innerWidth-20,Math.max(300,board.width-16)),height=Math.min(run.focus.dataset.kind?.startsWith('election')?470:350,Math.max(run.focus.dataset.kind?.startsWith('election')?350:280,board.height-16),bottomSafe-topSafe),left=Math.max(10,Math.min(innerWidth-width-10,board.x+(board.width-width)/2)),top=Math.max(topSafe,Math.min(bottomSafe-height,board.y+(board.height-height)/2));
  Object.assign(run.focus.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});Object.assign(run.veil.style,{left:board.x+'px',top:board.y+'px',width:board.width+'px',height:board.height+'px'});
 }
 function updateActors(run){actors(run,run.owners);}
@@ -106,10 +106,35 @@ async function reward(run,step,frame){
  }
  for(const field of ['vp','prosperity','wealth','workerCount','population'])if(next[field]!==undefined)w[field]=next[field];paint(run,run.view,{cards:false});
 }
+function ballotStage(run,step,data){
+ run.actors.classList.remove('one-actor','scene-reward-mode');run.actors.classList.add('scene-ballot-mode');run.route.textContent='';run.bar.querySelector('.scene-playback-actor').textContent='投票';
+ run.actors.innerHTML=`<section class="ballot-scene">${root.VotePresentation.heading(step.proposal||data.proposal,step.number,step.count)}${root.VotePresentation.floor(data,{shown:step.kind!=='election-reveal'})}<div class="ballot-stage-footer"></div></section>`;
+ return run.actors.querySelector('.ballot-stage-footer');
+}
+async function ballotFlight(run,node,from,to){
+ if(run.closed||!from||!to)return;run.flying=true;Object.assign(node.style,{left:from.x+'px',top:from.y+'px'});run.layer.append(node);const dx=to.x-from.x,dy=to.y-from.y;
+ await animate(run,node,[{transform:'translate(-50%,-50%) scale(.6)',opacity:0},{transform:`translate(calc(-50% + ${dx*.45}px),calc(-50% + ${dy*.45-24}px)) scale(1.25)`,opacity:1,offset:.5},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1)`,opacity:1}],{duration:650,easing:'cubic-bezier(.2,.65,.3,1)',fill:'forwards'});node.remove();run.flying=false;if(run.layoutRequested){run.layoutRequested=false;layoutFocus(run);}
+}
+async function ballotReveal(run,step){
+ const V=root.VotePresentation,footer=ballotStage(run,step,step);run.stage.dataset.ballotPhase='intro';run.status.textContent='投票駒を公開';footer.innerHTML='<div class="ballot-bag" aria-label="投票袋"><svg viewBox="0 0 100 90" aria-hidden="true"><path d="M32 6h36l-8 20c19 9 29 27 27 42-2 15-22 18-37 18S13 83 13 68c0-15 9-33 27-42Z" fill="#906c48" stroke="#edc68e" stroke-width="3"/><path d="M35 28h30M39 14l7 10m13-10-7 10" stroke="#4d3525" stroke-width="5"/><path d="m50 40 8 13 15 4-11 10 1 13-13-6-13 6 1-13-11-10 15-4Z" fill="#e3b767"/></svg></div>';
+ await sleep(run,run.reduced?30:450);if(run.closed)return;run.stage.dataset.ballotPhase='reveal';const remaining={...step.cubes},order=[];while(Object.values(remaining).some(n=>n>0))for(const owner of ['Working','Middle','Capitalist'])if(remaining[owner]>0){order.push(owner);remaining[owner]--;}
+ const totals={favor:0,against:0};
+ for(const owner of order){if(run.closed)return;const side=step.sides[owner],slot=[...run.actors.querySelectorAll(`.ballot-cube[data-ballot-owner="${owner}"]`)].find(n=>!n.classList.contains('revealed')),from=rect(footer.querySelector('.ballot-bag')),to=rect(slot),token=document.createElement('i');token.className='ballot-flying-cube';token.dataset.ballotOwner=owner;run.status.textContent=({Working:'労働者',Middle:'中産階級',Capitalist:'資本家'})[owner]+' · '+(side==='favor'?'賛成':side==='against'?'反対':'不参加');await ballotFlight(run,token,from,to);if(run.closed)return;slot.classList.add('revealed');if(side in totals){totals[side]++;run.actors.querySelector(`[data-ballot-total="${side}"]`).textContent=totals[side];}await sleep(run,run.reduced?15:110);}
+ run.status.textContent='基本票 · 賛成 '+totals.favor+' ／ 反対 '+totals.against;footer.innerHTML='<span class="ballot-reveal-complete">影響力の選択へ</span>';await sleep(run,run.reduced?80:700);
+}
+async function ballotCount(run,step){
+ const r=step.result,V=root.VotePresentation,footer=ballotStage(run,step,r),base=V.baseTotals(r);run.stage.dataset.ballotPhase='influence';run.status.textContent='影響力の投入';
+ for(const [owner,trial] of Object.entries(r.coinResults||{})){if(!trial.attempts)continue;if(run.closed)return;footer.innerHTML=`<div class="ballot-trials"><span>${V.names[owner]} · 影響力判定</span><div class="ballot-trial-tokens"></div><b>${trial.successes} / ${trial.attempts} 成功</b></div>`;const row=footer.querySelector('.ballot-trial-tokens');for(let i=0;i<Math.min(6,trial.attempts);i++){if(run.closed)return;const token=document.createElement('span');token.className='ballot-trial '+(i<trial.successes?'success':'miss');token.innerHTML=S.icon('influence')+(i<trial.successes?'✓':'×');row.append(token);await animate(run,token,[{transform:'rotateY(90deg) scale(.7)',opacity:0},{transform:'rotateY(0deg) scale(1)',opacity:1}],{duration:230,fill:'forwards'});}await sleep(run,run.reduced?30:350);}
+ for(const [owner,n] of Object.entries(r.spends||{})){if(!n)continue;if(run.closed)return;const side=r.sides[owner],tray=run.actors.querySelector(`[data-ballot-influence="${side}"]`),slot=document.createElement('span');slot.dataset.ballotOwner=owner;slot.className='ballot-spend';slot.style.visibility='hidden';slot.innerHTML=V.names[owner]+' '+S.icon('influence')+' ×'+n;tray.append(slot);const from=rect(run.actors.querySelector(`.ballot-faction[data-ballot-owner="${owner}"]`)),to=rect(slot),token=document.createElement('span');token.className='ballot-flying-influence';token.innerHTML=S.icon('influence')+' ×'+n;run.status.textContent=V.names[owner]+' · 影響力 '+n+'個';await ballotFlight(run,token,from,to);if(run.closed)return;slot.style.visibility='';base[side]+=n;const score=run.actors.querySelector(`[data-ballot-total="${side}"]`);score.textContent=base[side];pulse(run,score);await sleep(run,run.reduced?20:200);}
+ if(run.closed)return;run.stage.dataset.ballotPhase='count';for(const side of ['favor','against'])run.actors.querySelector(`[data-ballot-total="${side}"]`).textContent=r.totals[side];run.status.textContent='集計 · 賛成 '+r.totals.favor+' ／ 反対 '+r.totals.against;await sleep(run,run.reduced?50:650);if(run.closed)return;
+ run.stage.dataset.ballotPhase='verdict';footer.innerHTML=V.verdict(r);run.status.textContent=V.policy(r.proposal)+' · '+(r.passed?'可決':'否決');await animate(run,footer.querySelector('[data-ballot-verdict]'),[{transform:'scale(1.35) rotate(-9deg)',opacity:0},{transform:'scale(.96) rotate(2deg)',opacity:1,offset:.7},{transform:'scale(1) rotate(0deg)',opacity:1}],{duration:650,easing:'ease-out',fill:'forwards'});await sleep(run,run.reduced?100:1100);
+}
 async function perform(run,step,frame){
  const companyId=step.id||step.to?.id||step.from?.id;run.focusId=run.view.records.companies[companyId]?companyId:null;run.policyId=['policy','proposal'].includes(step.kind)?String(step.id):null;run.focusRole=step.from?.id&&!step.to?.id?'source':'target';run.resource=M.goods.includes(step.resource||step.from?.resource)?step.resource||step.from.resource:null;run.presentation=step.kind==='worker'||step.kind==='benefit'&&step.population>0?'worker':'goods';run.focus.dataset.kind=step.kind;run.route.textContent='';layoutFocus(run);
- delete run.stage.dataset.rewardPhase;run.bar.querySelector('.scene-playback-actor').textContent=names[frame.actor]||'';
+ delete run.stage.dataset.rewardPhase;delete run.stage.dataset.ballotPhase;run.bar.querySelector('.scene-playback-actor').textContent=names[frame.actor]||'';
  run.stage.dataset.sceneStep=step.kind;run.status.textContent=step.label||frame.title;run.progress.style.setProperty('--step',String((run.done+1)/run.total*100)+'%');
+ if(step.kind==='election-reveal')return ballotReveal(run,step);
+ if(step.kind==='election-count')return ballotCount(run,step);
  if(['ai-card','hand-card','company-card'].includes(step.kind)){actors(run,[frame.actor]);return card(run,step,frame);}
  if(step.kind==='exchange'){
   actors(run,[step.from.owner,step.to.owner]);await flight(run,{...step,kind:'goods'});
@@ -143,7 +168,7 @@ function end(run,{restore=true}={}){
  for(const node of run.stage.querySelectorAll('.scene-strike-token'))node.remove();for(const node of run.ghosts)node.remove();for(const node of run.spots)node.classList.remove('scene-spotlight','scene-receiving');for(const node of run.stage.querySelectorAll('.scene-future-card'))node.classList.remove('scene-future-card');
  for(const [node,inert] of run.locked)node.inert=inert;
  if(restore)for(const node of run.dialogs)if(node.isConnected&&!node.open&&!document.querySelector('dialog[open]'))node.showModal();
- delete run.stage.dataset.scenePlaying;delete run.stage.dataset.sceneStep;delete run.stage.dataset.rewardPhase;run.stage.removeAttribute('aria-busy');run.layer.remove();run.focus.remove();run.veil.remove();if(active===run)active=null;run.resolve();
+ delete run.stage.dataset.scenePlaying;delete run.stage.dataset.sceneStep;delete run.stage.dataset.rewardPhase;delete run.stage.dataset.ballotPhase;run.stage.removeAttribute('aria-busy');run.layer.remove();run.focus.remove();run.veil.remove();if(active===run)active=null;run.resolve();
 }
 function cancel(options){if(active)end(active,options);}
 function mode(){return document.body.dataset.soloMotion||'normal';}
@@ -154,7 +179,7 @@ function play(transitions,{geometry:oldGeometry={}}={}){
  run.focus=document.createElement('div');run.focus.id='scenePlaybackFocus';run.veil=document.createElement('div');run.veil.id='scenePlaybackVeil';run.route=document.createElement('span');run.route.className='scene-route-arrow';run.route.setAttribute('aria-hidden','true');run.focus.append(run.bar,run.actors,run.route);stage.append(run.veil,run.focus,run.layer);layoutFocus(run);stage.dataset.scenePlaying='true';stage.setAttribute('aria-busy','true');for(const id of ['soloStageBoard','playerHand','soloStageRail','soloStageConfirm']){const node=$(id);if(node){run.locked.push([node,node.inert]);node.inert=true;}}
  for(const node of document.querySelectorAll('dialog[open]')){run.dialogs.push(node);node.close();}
  makeGhosts(run);paint(run,run.view);actors(run,['Working']);
- (async()=>{for(const frame of frames){if(run.closed)break;run.view=copy(frame.before);run.wallets={};run.bar.querySelector('.scene-playback-actor').textContent=names[frame.actor]||'';paint(run,run.view);for(const step of frame.steps){if(run.closed)break;await perform(run,step,frame);run.done++;await sleep(run,run.reduced?20:75);}if(!run.closed){run.view=copy(frame.after);run.wallets={};paint(run,run.view);updateActors(run);await sleep(run,run.reduced?40:130);}}end(run);})().catch(()=>end(run));
+ (async()=>{for(const frame of frames){if(run.closed)break;run.view=copy(frame.before);run.wallets={};run.bar.querySelector('.scene-playback-actor').textContent=names[frame.actor]||'';paint(run,run.view);for(const step of frame.steps){if(run.closed)break;await perform(run,step,frame);run.done++;await sleep(run,run.reduced?20:75);}if(!run.closed){run.view=copy(frame.after);run.wallets={};paint(run,run.view);if(!run.actors.classList.contains('scene-ballot-mode')&&!run.actors.classList.contains('scene-reward-mode'))updateActors(run);await sleep(run,run.reduced?40:130);}}end(run);})().catch(()=>end(run));
  return finished;
 }
 addEventListener('resize',()=>cancel());document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});document.addEventListener('keydown',event=>{if(active&&event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();cancel();}},true);

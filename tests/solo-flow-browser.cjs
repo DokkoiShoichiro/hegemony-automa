@@ -27,7 +27,7 @@ const {chromium}=require(process.argv[2]||'playwright'),assert=require('node:ass
  await page.locator('#undo').click();same((await saved()).state,used.state,'grouped undo/reload changed player choice');await page.reload();same((await saved()).state,used.state,'grouped undo/reload changed player choice');await page.locator('#playerEnd').click();console.log('undo and resume passed');
  // Play the actual human controls until final scoring; no automa/phase buttons.
  for(let i=0;i<140;i++){
-  const s=(await saved()).state;if(i%10===0)console.log('solo progress',i,s.round,s.turn,s.phase);await safe();if(s.phase==='finished')break;
+  const s=(await saved()).state;if(i%10===0)console.log('solo progress',i,s.round,s.turn,s.phase);await safe();if(s.voteReview){await page.locator('#voteReviewContinue').click();continue;}if(s.phase==='finished')break;
   if(s.phase==='player'){
    if(s.playerCards.used)await page.locator('#playerEnd').click();
    else{await playMain(s);}
@@ -44,6 +44,7 @@ const {chromium}=require(process.argv[2]||'playwright'),assert=require('node:ass
  // A human proposer has fixed stance; retain the influence choice and reveal once.
  await page.evaluate(()=>{state=WCA.reduce(WCA.initial(),{type:'setup',players:2,automaClass:'Working',playMode:'solo',confirmed:true,managePlayerCards:true});state.phase='election';state.election={step:'declare',mode:'immediate',queue:[{id:'2',from:'B',target:'A',proposer:'Capitalist',immediate:true}],current:0,returnPhase:'player',results:[]};state.records.personal.Capitalist.values.influence=2;history=[];persist();});
  await page.reload();data=await saved();assert.equal(data.state.election.step,'influence');assert.equal(await page.locator('#tableVoting').isVisible(),true);const cubes=data.state.election.cubes;await page.reload();assert.deepEqual((await saved()).state.election.cubes,cubes);await page.locator('[data-influence-count="1"]').click();await page.locator('#tableVoteResolve').click();await safe();assert.equal((await saved()).state.phase,'player');
+ assert.equal(await page.locator('#voteReviewDialog[open]').count(),1);await page.locator('#voteReviewContinue').click();
  assert.match(await page.locator('#soloProgress .election-result').textContent(),/政策2：可決|政策2：否決/);
  await page.locator('#soloStageMenu').click();await page.locator('[data-scene-menu=history]').click();await page.screenshot({path:process.env.SOLO_SCREENSHOT||'/workspace/scratch/solo-after.png',fullPage:true});
  // Existing assistant saves retain their explicit execution flow after reload.

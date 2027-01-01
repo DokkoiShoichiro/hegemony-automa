@@ -10,6 +10,7 @@ for(const seed of [1,42,2026])test(`solo game completes five rounds with only pl
  let s=setup({deck:E.randomDeck()}),decisions=0;
  while(s.phase!=='finished'&&decisions++<150){
   s=settle(s);if(s.phase==='finished')break;
+  if(s.voteReview){s=E.reduce(s,{type:'electionContinue'});continue;}
   if(s.phase==='player'){
    // Pressure is a legal player decision, not a shortcut around card consumption.
    s=E.reduce(s,s.playerCards.used?{type:'playerEnd'}:{type:'playerPressure',cardUid:s.playerCards.classes.Capitalist.hand[0]});
@@ -52,10 +53,10 @@ test('voting waits for human stance before drawing, then for influence after dra
  assert.equal(result.phase,'player');assert.equal(result.records.personal.Capitalist.values.influence,1);
  assert.deepEqual(s.election.cubes,undefined);
 });
-test('human proposer and no influence need no vote confirmation; reserved cubes are reused',()=>{
+test('human proposer with no influence still waits for result confirmation; reserved cubes are reused',()=>{
  const s=vote(settle(setup()),{proposer:'Capitalist',influence:0});
  s.election.reservedCubes={Working:2,Middle:1,Capitalist:2};
- const n=settle(s);assert.equal(n.phase,'player');assert.deepEqual(n.lastElection.cubes,s.election.reservedCubes);
+ const n=settle(s);assert.equal(n.phase,'player');assert.deepEqual(n.lastElection.cubes,s.election.reservedCubes);assert.deepEqual(n.voteReview.result,n.lastElection);assert.deepEqual(settle(n),n);
  assert.equal(n.log.filter(l=>l.type==='electionDeclare').at(-1).event.automatic,true);
 });
 test('emergency refill occurs before stance selection and does not happen twice on resume',()=>{
