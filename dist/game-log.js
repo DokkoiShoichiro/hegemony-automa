@@ -5,7 +5,7 @@ const systemTitles={productionProduce:'生産・賃金',productionNeeds:'食料�
 const playerTitles={policyPriceAdjust:'政策変更後の価格',playerBuild:'設立',playerPurchase:'仕入れ',playerExport:'輸出',playerSell:'売却',playerLobby:'ロビー',playerPressure:'政治的圧力',playerPolicy:'法案提議',playerWage:'賃金',playerCardReveal:'カードを公開',playerCardContinue:'カード効果',playerCardEffect:'カード効果',capitalistFree:'フリー'};
 const signed=n=>(n>0?'＋':'')+n,goods=(key,n)=>S.icon(key)+esc(n),money=n=>S.money(n),join=xs=>xs.filter(Boolean).join(' · ');
 const actionPriority=Object.fromEntries(['vote-exchange','proposal','vote','build','sell','production','purchase','export','sale','workers','return-workers','machinery','votes','draw','reveal','remove-votes','capital','wage','price'].map((kind,i)=>[kind,i]));
-let rows=[],dialog=null,opener=null;
+let rows=[],dialog=null,opener=null,logState=null;
 function name(s,id){return root.PlayerCards.companyDefinition(s.records,id)?.name_jp||'企業';}
 function outcome(report,owner){if(!report)return [];return report.values.filter(x=>x.owner===owner&&['vp','prosperity','wealth','loans'].includes(x.key)).map(x=>x.key==='vp'?S.icon('vp',signed(x.after-x.before)):(x.key==='prosperity'?'繁栄 ':x.key==='wealth'?'富 ':'借入 ')+signed(x.after-x.before));}
 function cost(report,owner){if(!report)return null;const keys=owner==='Capitalist'?['revenue','capital']:['cash'];return report.values.filter(x=>x.owner===owner&&keys.includes(x.key)).reduce((n,x)=>n+x.after-x.before,0)-report.values.filter(x=>x.owner===owner&&x.key==='loans').reduce((n,x)=>n+Math.max(0,x.after-x.before)*50,0);}
@@ -102,19 +102,33 @@ function items(s,snapshots=[]){
  }
  return out;
 }
-function rowHtml(x){return `<button type="button" class="game-log-entry" data-log-entry="${x.id}" data-log-owner="${x.owner}"><span class="game-log-actor">${x.owner==='System'?'共通':M.classes[x.owner]}</span><span class="game-log-message"><b>${esc(x.title)}</b>${x.summary?'　'+x.summary:''}${x.cardName?`<small class="game-log-card">${esc(x.cardName)}</small>`:''}</span></button>`;}
+function rowHtml(x){return `<button type="button" class="game-log-entry" data-log-entry="${x.id}" data-log-owner="${x.owner}"><span class="game-log-actor">${x.owner==='System'?'共通':M.classes[x.owner]}</span><span class="game-log-message"><b>${esc(x.title)}</b>${x.summary?'<span class="game-log-outcome">'+x.summary+'</span>':''}${x.cardName?`<small class="game-log-card">${esc(x.cardName)}</small>`:''}</span></button>`;}
 function close(){if(!dialog)return;dialog.close();dialog.remove();dialog=null;if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;}
-function open(selected=null){
- root.ScenePlayback?.finish();close();opener=document.activeElement;dialog=document.createElement('dialog');dialog.id='gameLogDialog';dialog.setAttribute('aria-label','行動ログ');dialog.innerHTML='<header><h2>行動ログ</h2><button type="button" aria-label="閉じる">×</button></header><div class="game-log-history">'+rows.slice().reverse().map(x=>`<article data-log-history="${x.id}"><small>R${x.round} · ${Object.hasOwn(x,'preparation')?'準備':x.turn+'手番'}</small>${rowHtml(x)}${Object.hasOwn(x,'preparation')?preparationDetails(x.preparation,x.id===selected):''}</article>`).join('')+'</div>';document.body.append(dialog);dialog.querySelector('header button').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
- for(const button of dialog.querySelectorAll('[data-log-entry]'))button.onclick=()=>{const row=rows.find(x=>x.id===Number(button.dataset.logEntry));if(row?.automaTurn!==undefined){close();root.AutomaReportUi.open(row.automaTurn);}else if(row?.preparation){const detail=button.closest('[data-log-history]').querySelector('.game-log-preparation');if(detail)detail.open=!detail.open;}};
- dialog.showModal();dialog.querySelector('header button').focus({preventScroll:true});if(selected!==null)dialog.querySelector(`[data-log-history="${selected}"]`)?.scrollIntoView({block:'center'});
+function changeDetails(entry){
+ const r=M.report(entry);if(!r)return '';
+ const labels={cash:'資金',revenue:'収入',capital:'資本',loans:'貸付金',prosperity:'繁栄',wealth:'富',workerCount:'労働者',population:'人口',foodPrice:'食料単価',luxuryPrice:'ぜいたく品単価',healthPrice:'医療単価',educationPrice:'教育単価',freeTradeFood:'自由貿易区 食料',freeTradeLuxury:'自由貿易区 ぜいたく品'};
+ const lines=[];for(const v of r.values)lines.push(`<div><span>${esc(M.classes[v.owner]||v.owner)} · ${S.names[v.key]?S.icon(v.key):esc(labels[v.key]||v.key)}</span><b>${v.before} <i>→</i> ${v.after}</b></div>`);
+ for(const v of r.votes)lines.push(`<div><span>${esc(M.classes[v.owner])} · 投票袋</span><b>${v.before} <i>→</i> ${v.after}個</b></div>`);
+ for(const v of r.workers){const label=x=>x.owner==='empty'?'空き':(M.classes[x.owner]||x.owner)+' '+(root.WCA.IMMIGRATION_SKILL_NAMES[x.skill]||x.skill)+(x.committed?'（誓約）':'');lines.push(`<div><span>${esc(logState?name(logState,v.id):v.id)} · 枠${v.index+1}</span><b>${esc(label(v.before))} <i>→</i> ${esc(label(v.after))}</b></div>`);}
+ for(const v of r.policies||[])lines.push(`<div><span>${esc(M.policies[Number(v.id)-1])}</span><b>${esc(v.from)} <i>→</i> ${esc(v.to)}</b></div>`);
+ return lines.length?'<details class="game-log-changes"><summary>数値の変化</summary><div>'+lines.join('')+'</div></details>':'';
 }
+function open(selected=null){
+ root.ScenePlayback?.finish();close();opener=document.activeElement;dialog=document.createElement('dialog');dialog.id='gameLogDialog';dialog.setAttribute('aria-label','行動ログ');
+ const rounds=[...new Set(rows.map(x=>x.round))].sort((a,b)=>b-a);dialog.innerHTML='<header><h2>行動ログ</h2><button type="button" aria-label="閉じる">×</button></header><nav class="game-log-filters" aria-label="ログの絞り込み"><select aria-label="ラウンド"><option value="">全ラウンド</option>'+rounds.map(n=>`<option value="${n}">ラウンド ${n}</option>`).join('')+'</select><select aria-label="実行者"><option value="">全員</option><option value="Capitalist">資本家</option><option value="Working">労働者</option><option value="System">共通処理</option></select><input type="search" aria-label="ログを検索" placeholder="カード・企業・政策を検索"></nav><div class="game-log-history"></div>';document.body.append(dialog);dialog.querySelector('header button').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
+ const [round,owner]=dialog.querySelectorAll('select'),search=dialog.querySelector('input');
+ function paint(){let last=null;const list=rows.slice().reverse().filter(x=>(!round.value||x.round===Number(round.value))&&(!owner.value||x.owner===owner.value)&&(!search.value||[x.title,x.cardName,x.summary.replace(/<[^>]*>/g,'')].join(' ').includes(search.value.trim())));dialog.querySelector('.game-log-history').innerHTML=list.map(x=>{const heading=x.round!==last?`<h3 class="game-log-round">ラウンド ${x.round}</h3>`:'';last=x.round;return heading+`<article data-log-history="${x.id}"><small>R${x.round} · ${Object.hasOwn(x,'preparation')?'準備':x.turn+'手番'}</small>${rowHtml(x)}${Object.hasOwn(x,'preparation')?preparationDetails(x.preparation,x.id===selected):changeDetails(logState.log[x.id])}</article>`;}).join('')||'<p class="game-log-empty">該当する記録はありません</p>';
+ for(const button of dialog.querySelectorAll('[data-log-entry]'))button.onclick=()=>{const row=rows.find(x=>x.id===Number(button.dataset.logEntry));if(row?.automaTurn!==undefined){close();root.AutomaReportUi.open(row.automaTurn);}else{const detail=button.closest('[data-log-history]').querySelector('details');if(detail)detail.open=!detail.open;}};
+ if(selected!==null){const article=dialog.querySelector(`[data-log-history="${selected}"]`);const detail=article?.querySelector('details');if(detail)detail.open=true;article?.scrollIntoView({block:'center'});}}
+ round.onchange=owner.onchange=search.oninput=()=>{selected=null;paint();};paint();dialog.showModal();dialog.querySelector('header button').focus({preventScroll:true});if(selected!==null)dialog.querySelector(`[data-log-history="${selected}"]`)?.scrollIntoView({block:'center'});
+}
+
 function render(s,snapshots=[]){
- close();document.getElementById('gameActionLog')?.remove();const stage=document.getElementById('soloStage');if(!stage||!root.WCA.isSolo(s))return;rows=items(s,snapshots);stage.style.setProperty('--log-count',String(Math.min(3,Math.max(1,rows.length))));
+ logState=s;close();document.getElementById('gameActionLog')?.remove();const stage=document.getElementById('soloStage');if(!stage||!root.WCA.isSolo(s))return;rows=items(s,snapshots);stage.style.setProperty('--log-count',String(Math.min(3,Math.max(1,rows.length))));
  const panel=document.createElement('section');panel.id='gameActionLog';panel.setAttribute('aria-label','直近の行動ログ');panel.innerHTML='<div id="gameLogRecent" class="game-log-recent" role="log" aria-live="polite">'+(rows.length?rows.slice(-3).reverse().map(rowHtml).join(''):'<span class="game-log-empty">ゲーム開始</span>')+'</div><button type="button" id="soloLogToggle" aria-controls="gameLogRecent" aria-expanded="true">ログ ▾</button><button type="button" class="game-log-open" aria-label="行動ログをすべて見る" title="行動ログ">↗</button>';stage.append(panel);panel.querySelector('#soloLogToggle').onclick=()=>root.TableStage.togglePanel('log');root.TableStage.syncPanels();panel.querySelector('.game-log-open').onclick=()=>open();
  for(const button of panel.querySelectorAll('[data-log-entry]'))button.onclick=()=>{root.ScenePlayback?.finish();const row=rows.find(x=>x.id===Number(button.dataset.logEntry));if(row.automaTurn!==undefined)root.AutomaReportUi.open(row.automaTurn);else open(row.id);};
  // The compact log replaces transient receipts, including on phones.
  document.getElementById('soloStageFeedback')?.replaceChildren();
 }
-root.GameLog={items,render,open,close,preparationDetails};
+root.GameLog={items,render,open,close,preparationDetails,changeDetails};
 })(globalThis);
