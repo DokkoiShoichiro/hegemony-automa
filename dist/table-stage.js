@@ -38,6 +38,7 @@ function layout(){
 }
 function schedule(){if(queued||!scene)return;queued=true;queueMicrotask(layout);}
 function openMenu(){
+ root.ScenePlayback?.finish();
  if(menu||!scene)return;menu=document.createElement('dialog');menu.id='soloSceneMenu';menu.setAttribute('aria-label','ゲームメニュー');menu.innerHTML='<button type="button" class="scene-menu-close" aria-label="閉じる">×</button><h2>HEGEMONY</h2><div class="scene-menu-buttons"><button data-scene-menu="board">盤面・政策</button><button data-scene-menu="automa">オートマの手番</button><button data-scene-menu="history">履歴</button><button data-scene-menu="display">表示設定</button><button data-scene-menu="save">保存・読込</button><button data-scene-menu="records">記録・補正</button><button data-scene-menu="new">新しいゲーム</button></div><div id="sceneMenuContent"></div>';document.body.append(menu);menu.querySelector('.scene-menu-close').onclick=closeMenu;menu.addEventListener('cancel',e=>{e.preventDefault();closeMenu();});
  for(const b of menu.querySelectorAll('[data-scene-menu]'))b.onclick=()=>{
   for(const item of menuLifted)restore(item);menuLifted=[];const content=$('sceneMenuContent');content.replaceChildren();
@@ -77,6 +78,7 @@ function finalScene(s){
  const fallback=$('soloDock')?.querySelector('.solo-dock-actions>button:last-child');if(fallback&&!fallback.id){fallback.textContent='結果を見る';fallback.onclick=()=>{box.tabIndex=-1;box.focus({preventScroll:true});};}
 }
 function animate(s,before){
+ if(root.ScenePlayback)return;
  if(!scene||recordsOpen||document.body.dataset.soloMotion==='instant'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const table=$('soloTabletop'),b=before.records,a=s.records;if(!b||!a)return;
  for(const tile of table.querySelectorAll('[data-table-company]')){const id=tile.dataset.tableCompany,old=b.companies[id],next=a.companies[id];if(!old||JSON.stringify(old)===JSON.stringify(next))continue;tile.classList.add('stage-changed');for(let i=0;i<next.slots.length;i++)if(JSON.stringify(next.slots[i])!==JSON.stringify(old.slots[i]))tile.querySelectorAll('.table-worker')[i]?.classList.add('stage-worker-arrived');}

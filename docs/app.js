@@ -82,20 +82,22 @@ function positionTurnControls(){
 }
 function showBoardInstructions(input,onClose){document.getElementById('boardInstructionDialog')?.remove();if(!input?.length)return;const groups=typeof input[0]==='string'?[{eyebrow:'PHYSICAL BOARD',title:'盤面への指示',intro:'次の内容を実物盤面へ反映してください。',items:input}]:input.filter(x=>x.items?.length);if(!groups.length)return;const dialog=document.createElement('dialog');dialog.id='boardInstructionDialog';dialog.setAttribute('aria-labelledby','boardInstructionTitle');document.body.append(dialog);let index=0;const close=()=>{dialog.close();dialog.remove();onClose?.();},draw=()=>{const group=groups[index],hasNext=index<groups.length-1;dialog.innerHTML=`<div class="dialog-heading"><span class="eyebrow">${esc(group.eyebrow||'PHYSICAL BOARD')}</span><h2 id="boardInstructionTitle">${esc(group.title||'盤面への指示')}</h2><p>${esc(group.intro||'次の内容を実物盤面へ反映してください。')}</p></div><div class="board-instruction-body"><ol>${group.items.map(x=>`<li>${gameText(x)}</li>`).join('')}</ol><button id="boardInstructionDone">${hasNext?'政策変更に伴う指示へ':'反映しました'}</button></div>`;dialog.querySelector('#boardInstructionDone').onclick=()=>{if(hasNext){index++;draw();dialog.scrollTop=0;}else close();};};dialog.addEventListener('cancel',e=>{e.preventDefault();close();});draw();dialog.showModal();}
 function act(event){
+ if(globalThis.ScenePlayback?.active&&event.type!=='setup')return false;
+ const motionGeometry=globalThis.ScenePlayback?.geometry()||{},transitions=[];
  ++turnScrollRequest;
  if(state.playerCards&&PlayerCards.mainEvents.has(event.type)&&!event.cardUid)event={...event,cardUid:PlayerCardsUi.selection(state)};
  if(blocked){showError('保存データの復旧が必要です。');return false;}
  try{
   const navigate=turnNavigationEvents.has(event.type)&&!$('view-turn').hidden&&(event.type!=='freeAction'||state.phase==='end'),before=E.copy(state);
   let next=E.reduce(state,event);
-  if(E.isSolo(next))globalThis.AutomaReport?.capture(before,next);
+  if(E.isSolo(next)){globalThis.AutomaReport?.capture(before,next);transitions.push(E.captureTransition(before,next));}
   soloIssue='';
   // Keep a single undo point for drawing the card and all determinate checks.
   if(next.phase==='checks'&&['start','drawCard','card','check'].includes(event.type))next=E.reduce(next,{type:'checkAll'});
-  if(E.isSolo(next)){const result=E.advanceSolo(next);next=result.state;soloIssue=result.issue||'';}
+  if(E.isSolo(next)){const result=E.advanceSolo(next,{transitions:true});next=result.state;transitions.push(...result.transitions);soloIssue=result.issue||'';}
   const instructions=E.isSolo(next)?[]:event.type==='electionResolve'?electionInstructionGroups(before,next,event):boardInstructions(before,next,event);
   if(event.type==='setup'){history=[];state=next;WCARecords.resetUi();PlayerCardsUi.reset();document.getElementById('boardInstructionDialog')?.remove();}else{history.push(before);state=next;}
-  $('error').hidden=true;render();if(event.type==='setup')window.scrollTo(0,0);persist();showBoardInstructions(instructions,navigate?positionTurnControls:null);if(navigate)positionTurnControls();return true;
+  $('error').hidden=true;render();if(event.type==='setup')window.scrollTo(0,0);persist();showBoardInstructions(instructions,navigate?positionTurnControls:null);if(navigate)positionTurnControls();if(E.isSolo(state))globalThis.ScenePlayback?.play(transitions,{geometry:motionGeometry});return true;
  }catch(e){showError(e.message);return false;}
 }
 function options(values,chosen,labels={}){return values.map(x=>`<option value="${esc(x)}" ${x===chosen?'selected':''}>${esc(labels[x]||x)}</option>`).join('');}
@@ -159,6 +161,7 @@ function applyPlayerFreeLocks(){
  document.querySelectorAll('.free-action-status').forEach(el=>el.textContent=!state.playerFreeAction?(owner==='State'?'フリーアクションは1手番に1回です。':'フリーアクションは1手番に1回。労働者の入れ替えを選ぶと、入れ替えだけを繰り返せます。'):state.playerFreeAction.action==='SWAP'?'この手番は労働者の入れ替えのみ、繰り返し実行できます。':'この手番のフリーアクションは使用済みです。');
 }
 function render(){
+ globalThis.ScenePlayback?.cancel({restore:false});
  document.title=E.isSolo(state)?'Hegemony Solo':'Hegemony Automa';document.querySelector('footer').textContent=E.isSolo(state)?'HEGEMONY · 非公式ソロプレイ':'非公式プレイ補助 · 労働者・資本家・中産階級 各30枚を内蔵';
  globalThis.Tabletop?.close();globalThis.TableStage?.close();
  document.getElementById('soloDock')?.remove();
@@ -187,9 +190,9 @@ function render(){
 }
 function resumeSolo(){
  if(blocked||!E.isSolo(state))return;
- const before=E.copy(state),result=E.advanceSolo(state);soloIssue=result.issue||'';
+ const before=E.copy(state),result=E.advanceSolo(state,{transitions:true});soloIssue=result.issue||'';
  if(result.events.length){history.push(before);state=result.state;}
- render();persist();
+ render();persist();if(result.events.length)globalThis.ScenePlayback?.play(result.transitions);
 }
 function renderSoloStatus(){
  const solo=E.isSolo(state);document.body.classList.toggle('solo-game',solo);document.body.classList.toggle('solo-choosing',solo&&state.phase==='player');

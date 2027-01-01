@@ -475,19 +475,22 @@ function nextSoloEvent(s,random=Math.random){
  default:throw Error('自動進行の状態を確認してください');
  }
 }
-function advanceSolo(state,{random=Math.random,limit=256}={}){
- let s=state;const events=[];
- if(!isSolo(s))return {state:s,events,issue:null};
+function transitionView(s){return {records:s.records,positions:s.positions,proposals:s.proposals,round:s.round,turn:s.turn,card:s.card,phase:s.phase,election:s.election,lastElection:s.lastElection,lastPlayerCard:s.lastPlayerCard,lastPurchase:s.lastPurchase,lastExport:s.lastExport};}
+function captureTransition(before,after){return {before:transitionView(before),after:transitionView(after),entry:after.log.at(-1)};}
+function advanceSolo(state,{random=Math.random,limit=256,transitions=false}={}){
+ let s=state;const events=[],frames=[];const result=issue=>({state:s,events,issue,...(transitions?{transitions:frames}:{})});
+ if(!isSolo(s))return result(null);
  try{
   for(let i=0;i<limit;i++){
-   const event=nextSoloEvent(s,random);if(!event)return {state:s,events,issue:null};
+   const event=nextSoloEvent(s,random);if(!event)return result(null);
    const next=reduce(s,{...event,automatic:true});
    root.AutomaReport?.capture(s,next);
    requireThat(next.phase!==s.phase||next.index!==s.index||next.log.length>s.log.length,'自動進行が停止しました');
+   if(transitions)frames.push(captureTransition(s,next));
    s=next;events.push(copy(s.log.at(-1)));
   }
   throw Error('自動処理の上限に達しました。状態を確認してください');
- }catch(error){return {state:s,events,issue:error.message};}
+ }catch(error){return result(error.message);}
 }
-const api={previewProposal,isSolo,soloDeclaration,soloResolution,nextSoloEvent,advanceSolo,randomCubeDraw,currentCheckSummary,catalog,humanClass,automaIds,middleInitial,freeAllowed,ACTIONS,CHECKS,initial,capitalistInitial,actionIds,checkIds,copy,rows,rank,locate,move,compress,validate,reduce,refillPlan,emergencyRefillPlan,politicalOptions,validatePlayerPolitics,bagCount,automaStance,voters,voteTotals,currentElection,randomDeck,IMMIGRATION_CARD_DATA,validImmigrationDeck,randomImmigrationDeck,drawImmigrationCards,EXPORT_CARD_DATA,BUSINESS_DEAL_DATA,validTradeDecks,randomTradeDecks,drawTradeCards};root.WCA=api;if(typeof module!=='undefined')module.exports=api;
+const api={previewProposal,isSolo,soloDeclaration,soloResolution,nextSoloEvent,advanceSolo,captureTransition,transitionView,randomCubeDraw,currentCheckSummary,catalog,humanClass,automaIds,middleInitial,freeAllowed,ACTIONS,CHECKS,initial,capitalistInitial,actionIds,checkIds,copy,rows,rank,locate,move,compress,validate,reduce,refillPlan,emergencyRefillPlan,politicalOptions,validatePlayerPolitics,bagCount,automaStance,voters,voteTotals,currentElection,randomDeck,IMMIGRATION_CARD_DATA,validImmigrationDeck,randomImmigrationDeck,drawImmigrationCards,EXPORT_CARD_DATA,BUSINESS_DEAL_DATA,validTradeDecks,randomTradeDecks,drawTradeCards};root.WCA=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

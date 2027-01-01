@@ -1,6 +1,8 @@
 const {chromium}=require(process.argv[2]||'playwright'),assert=require('node:assert/strict');
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ // Detailed physical playback is exercised in scene-playback-browser; keep the full rules run immediate.
+ await page.addInitScript(()=>localStorage.setItem('wca-solo-display',JSON.stringify({motion:'instant',autoResult:true})));
  await page.goto(process.env.APP_URL||'http://127.0.0.1:4173');
  assert.equal(await page.locator('#setupSolo').isChecked(),true);
  await page.locator('#setupWelcomeForm button[type=submit]').click();
