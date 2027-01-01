@@ -51,6 +51,7 @@ function frame(transition){
  for(const id of removedCompanies)add({kind:'company-sell',id,quantity:1});
  if(entry.type==='electionResolve'){const ordered=[...steps.filter(x=>x.kind==='election-count'),...steps.filter(x=>x.kind==='policy'),...steps.filter(x=>!['election-count','policy','benefit'].includes(x.kind)),...steps.filter(x=>x.kind==='benefit')];steps.splice(0,steps.length,...ordered);}
  const exchange=root.AutomaReport.report(entry)?.actions?.find(x=>x.kind==='vote-exchange');if(exchange){for(let i=steps.length-1;i>=0;i--)if(['votes','reveal-votes'].includes(steps[i].kind))steps.splice(i,1);steps.push({...exchange,label:'利益団体 · 投票キューブを置換'});}
+ if(entry.type==='preparationApply'&&b.round>a.round)add({kind:'round-start',round:b.round,previous:a.round,label:'ラウンド'+b.round+'開始'});
  if(!steps.length)return null;
  return {actor,title,entry:entry.type,before:a,after:b,steps,newCompanies,removedCompanies};
 }
