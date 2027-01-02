@@ -69,10 +69,10 @@ function face(card,uid){
 let releasePreview=()=>{};
 function clearPreview(){releasePreview();releasePreview=()=>{};}
 function bindPreview(s,stage){
- clearPreview();let preview=null,anchor=null,timer=null;const hand=stage.querySelector('#playerHand'),owner=root.WCA.humanClass(s);if(!hand)return;
- const hide=()=>{clearTimeout(timer);if(anchor){anchor.removeAttribute('aria-describedby');anchor=null;}preview?.remove();preview=null;};
- const later=()=>{clearTimeout(timer);timer=setTimeout(hide,180);};
- const show=label=>{if(!label||s.priceAdjustment||label.querySelector('input')?.disabled||root.ScenePlayback?.active||document.querySelector('dialog[open]'))return;const uid=label.querySelector('input')?.value,card=root.PlayerCards.card(owner,uid);if(!card)return;if(anchor===label&&preview)return;hide();anchor=label;preview=document.createElement('aside');preview.id='actionCardPreview';preview.setAttribute('role','tooltip');preview.setAttribute('aria-label',card.name);preview.innerHTML=face(card,uid);document.body.append(preview);label.setAttribute('aria-describedby','actionCardPreview');
+ clearPreview();let preview=null,anchor=null,timer=null,touchMode=false,lastTap=null,lastPointer='',confirming=null,confirmTimer=null;const hand=stage.querySelector('#playerHand'),owner=root.WCA.humanClass(s);if(!hand)return;
+ const hide=()=>{clearTimeout(timer);if(anchor){anchor.removeAttribute('aria-describedby');anchor=null;}preview?.remove();preview=null;touchMode=false;lastTap=null;};
+ const later=()=>{if(touchMode)return;clearTimeout(timer);timer=setTimeout(hide,180);};
+ const show=(label,touch=false)=>{if(!label||s.priceAdjustment||label.querySelector('input')?.disabled||root.ScenePlayback?.active||document.querySelector('dialog[open]'))return;const uid=label.querySelector('input')?.value,card=root.PlayerCards.card(owner,uid);if(!card)return;if(anchor===label&&preview&&touchMode===touch)return;hide();anchor=label;touchMode=touch;preview=document.createElement('aside');preview.id='actionCardPreview';preview.setAttribute('role','tooltip');preview.setAttribute('aria-label',card.name);preview.innerHTML=face(card,uid);if(touch){preview.dataset.input='touch';preview.setAttribute('role','dialog');preview.setAttribute('aria-modal','false');preview.insertAdjacentHTML('afterbegin','<button type="button" class="card-preview-close" aria-label="カードの拡大表示を閉じる">×</button>');preview.insertAdjacentHTML('beforeend','<small class="card-preview-hint">ダブルタップで選択</small>');preview.querySelector('.card-preview-close').onclick=event=>{event.preventDefault();event.stopPropagation();hide();};preview.addEventListener('scroll',()=>{lastTap=null;});preview.addEventListener('click',event=>{if(event.target.closest('.card-preview-close')||!isTouchClick(event))return;event.preventDefault();event.stopImmediatePropagation();tap(label,event);});}document.body.append(preview);label.setAttribute('aria-describedby','actionCardPreview');
   const r=label.getBoundingClientRect(),width=Math.min(280,innerWidth-24),clamp=(n,min,max)=>Math.max(min,Math.min(max,n));preview.style.width=width+'px';preview.style.maxHeight=Math.max(0,innerHeight-24)+'px';let height=preview.getBoundingClientRect().height,left=clamp(r.left+(r.width-width)/2,12,innerWidth-width-12),top;
   if(r.top-height-9>=12)top=r.top-height-9;
   else if(r.bottom+height+9<=innerHeight-12)top=r.bottom+9;
@@ -80,12 +80,19 @@ function bindPreview(s,stage){
   else if(r.right+width+9<=innerWidth-12){left=r.right+9;top=clamp(r.top+(r.height-height)/2,12,innerHeight-height-12);}
   else{const above=Math.max(0,r.top-21),below=Math.max(0,innerHeight-r.bottom-21),up=above>=below;preview.style.maxHeight=(up?above:below)+'px';height=preview.getBoundingClientRect().height;top=up?r.top-height-9:r.bottom+9;}
   preview.style.left=left+'px';preview.style.top=top+'px';preview.onpointerenter=()=>clearTimeout(timer);preview.onpointerleave=later;};
- const enter=e=>{if(e.pointerType==='touch'||!matchMedia('(hover:hover)').matches)return;show(e.currentTarget);};
- const focus=e=>{const label=e.target.closest('.hand-choice');if(label&&hand.contains(label))show(label);else if(!preview?.contains(e.target))hide();};
- const down=e=>{if(!preview?.contains(e.target))hide();},key=e=>{if(e.key==='Escape')hide();};
+ const isTouchClick=event=>event.pointerType?event.pointerType==='touch':event.detail>0&&(lastPointer==='touch'||matchMedia('(hover:none) and (pointer:coarse)').matches);
+ const tap=(label,event)=>{if(!label.isConnected||label.querySelector('input')?.disabled||s.priceAdjustment||root.ScenePlayback?.active||document.querySelector('dialog[open]')){hide();return;}const now=event.timeStamp,previous=lastTap,double=previous?.label===label&&now-previous.time<=400&&Math.hypot(event.clientX-previous.x,event.clientY-previous.y)<=32;
+  if(double){hide();confirming=label;clearTimeout(confirmTimer);confirmTimer=setTimeout(()=>{confirming=null;},0);label.click();return;}
+  show(label,true);if(anchor===label)lastTap={label,time:now,x:event.clientX,y:event.clientY};
+ };
+ const enter=e=>{if(e.pointerType==='touch'||!matchMedia('(hover:hover)').matches||touchMode)return;show(e.currentTarget);};
+ const focus=e=>{if(lastPointer==='touch')return;const label=e.target.closest('.hand-choice');if(label&&hand.contains(label))show(label);else if(!preview?.contains(e.target))hide();};
+ const down=e=>{lastPointer=e.pointerType;if(preview?.contains(e.target)||e.pointerType==='touch'&&hand.contains(e.target))return;hide();};
+ const key=e=>{lastPointer='keyboard';if(e.key==='Escape')hide();};
+ const click=e=>{const label=e.target.closest('.hand-choice');if(!label||confirming===label)return;if(!isTouchClick(e)){hide();return;}e.preventDefault();e.stopImmediatePropagation();if(label.querySelector('input')?.disabled){hide();return;}tap(label,e);};
  const labels=[...hand.querySelectorAll('.hand-choice')];for(const label of labels){label.addEventListener('pointerenter',enter);label.addEventListener('pointerleave',later);label.addEventListener('dragstart',hide);}
- document.addEventListener('focusin',focus);document.addEventListener('pointerdown',down,true);document.addEventListener('keydown',key);hand.addEventListener('scroll',hide,true);hand.addEventListener('click',hide,true);addEventListener('resize',hide);
- releasePreview=()=>{hide();for(const label of labels){label.removeEventListener('pointerenter',enter);label.removeEventListener('pointerleave',later);label.removeEventListener('dragstart',hide);}document.removeEventListener('focusin',focus);document.removeEventListener('pointerdown',down,true);document.removeEventListener('keydown',key);hand.removeEventListener('scroll',hide,true);hand.removeEventListener('click',hide,true);removeEventListener('resize',hide);};
+ document.addEventListener('focusin',focus);document.addEventListener('pointerdown',down,true);document.addEventListener('keydown',key);hand.addEventListener('scroll',hide,true);hand.addEventListener('click',click,true);addEventListener('resize',hide);
+ releasePreview=()=>{hide();clearTimeout(confirmTimer);for(const label of labels){label.removeEventListener('pointerenter',enter);label.removeEventListener('pointerleave',later);label.removeEventListener('dragstart',hide);}document.removeEventListener('focusin',focus);document.removeEventListener('pointerdown',down,true);document.removeEventListener('keydown',key);hand.removeEventListener('scroll',hide,true);hand.removeEventListener('click',click,true);removeEventListener('resize',hide);};
 }
 root.ActionCardFace={visuals,face,bindPreview,clearPreview};
 
