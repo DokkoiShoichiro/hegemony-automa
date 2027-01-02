@@ -4,11 +4,12 @@ const R=root.WCARecords,E=root.WCA,goods=['food','luxury','health','education'],
 const bagKeys={Working:'workingVotesOutside',Middle:'middleVotesOutside',Capitalist:'capitalistVotesOutside'};
 const cache=new WeakMap();
 function bag(s){return factions.map(id=>({id,inside:25-Number(s.records.common.values[bagKeys[id]]),outside:Number(s.records.common.values[bagKeys[id]]),participating:s.records.participants[id]!=='absent'}));}
+function participants(s){return factions.filter(id=>s.records.participants[id]!=='absent').map(id=>({id,human:E.humanClass(s)===id,values:s.records.personal[id].values,pool:s.records.common.unemployed[id]||null}));}
 function company(s,id){
  const definition=root.PlayerCards.companyDefinition(s.records,id);if(!definition)return null;
- const value=s.records.companies[id],production=R.productionPreview(s.records).items.find(c=>c.id===id),pool={...s.records.common.unemployed.Working};
- let staffable=true;const requirements=[...definition.workers].sort((a,b)=>(b.type==='Skilled')-(a.type==='Skilled'));
- for(const req of requirements){const skill=Object.keys(pool).find(k=>pool[k]>0&&R.workerFits(req,'Working',k,definition.class));if(skill)pool[skill]--;else staffable=false;}
+ const value=s.records.companies[id],production=R.productionPreview(s.records).items.find(c=>c.id===id),pools={Working:{...s.records.common.unemployed.Working},Middle:{...s.records.common.unemployed.Middle}};
+ let staffable=true;const requirements=definition.workers.filter(req=>!(definition.class==='Middle'&&req.type!=='MiddleClass')).sort((a,b)=>(b.type==='Skilled')-(a.type==='Skilled'));
+ for(const req of requirements){let found=false;for(const owner of ['Working','Middle']){if(s.records.participants[owner]==='absent')continue;const skill=Object.keys(pools[owner]).find(k=>pools[owner][k]>0&&R.workerFits(req,owner,k,definition.class));if(skill){pools[owner][skill]--;found=true;break;}}if(!found)staffable=false;}
  return {id,definition,value,base:Number(definition.production.amount),machineryBonus:Number(definition.production.machinery_bonus||0),potential:Number(definition.production.amount)+(value.machinery?Number(definition.production.machinery_bonus||0):0),actual:production?.amount??0,wages:definition.wages||{},staffable,remainingMachinery:6-Object.values(s.records.companies).filter(c=>c.status==='built'&&c.machinery).length};
 }
 // Run only deterministic settlement events on a copy. No elections, preparation,
@@ -35,7 +36,7 @@ function forecast(s){
 function policy(s,id,to){
  id=String(id);const from=s.positions[id],positions={...s.positions,[id]:to},records=R.applyPolicyChange(s.records,id,from,to,s.positions),next={...s,positions,records};
  const before=R.productionPreview(s.records),after=R.productionPreview(records),built=r=>Object.entries(r.companies).filter(([key,c])=>c.status==='built'&&root.PlayerCards.companyDefinition(r,key)?.class==='State').length;
- return {id,from,to,effect:R.policyEffect(id,to),wagesBefore:before.totals.Capitalist.wagesPaid,wagesAfter:after.totals.Capitalist.wagesPaid,workingWagesBefore:before.totals.Working.wagesReceived,workingWagesAfter:after.totals.Working.wagesReceived,taxBefore:R.taxMultiplier(s.positions),taxAfter:R.taxMultiplier(positions),publicBefore:built(s.records),publicAfter:built(records),loansBefore:s.records.personal.State.values.loans,treasuryBefore:s.records.personal.State.values.cash,treasuryAfter:records.personal.State.values.cash,loansAfter:records.personal.State.values.loans,next};
+ return {id,from,to,effect:R.policyEffect(id,to),wagesBefore:before.totals.Capitalist.wagesPaid,wagesAfter:after.totals.Capitalist.wagesPaid,workingWagesBefore:before.totals.Working.wagesReceived,workingWagesAfter:after.totals.Working.wagesReceived,middleWagesBefore:before.totals.Middle?.wagesPaid||0,middleWagesAfter:after.totals.Middle?.wagesPaid||0,taxBefore:R.taxMultiplier(s.positions),taxAfter:R.taxMultiplier(positions),publicBefore:built(s.records),publicAfter:built(records),loansBefore:s.records.personal.State.values.loans,treasuryBefore:s.records.personal.State.values.cash,treasuryAfter:records.personal.State.values.cash,loansAfter:records.personal.State.values.loans,next};
 }
 function score(s){
  const cap=s.records.personal.Capitalist.values,w=s.records.personal.Working.values,total=Number(cap.capital)+Number(cap.revenue),level=R.wealthLevel(total),nextThreshold=R.wealthThresholds.find(n=>n>total)??null;
@@ -47,5 +48,5 @@ function market(s){
  const r=s.records,cap=r.personal.Capitalist.values,w=r.personal.Working.values,imports=R.importPrices(s.positions[6]);
  return goods.map(key=>({key,price:cap[key+'Price'],stock:cap[key],freeTrade:key==='food'?cap.freeTradeFood:key==='luxury'?cap.freeTradeLuxury:0,capacity:R.capitalistStorageLimit(cap,key),freeCapacity:R.capitalistStorageLimit(cap,key,'freeTrade'),owned:w[key],need:Math.max(0,w.population-w[key]),competitorPrice:imports[key]?imports[key].base+imports[key].tariff:({A:0,B:5,C:10})[s.positions[key==='health'?4:5]],competitorStock:imports[key]?null:r.common.values[key],competitor:imports[key]?'海外':'公共',...(root.MiddleClass?.hasMiddle(r)?{middlePrice:r.personal.Middle.values[key+'Price'],middleStock:r.personal.Middle.values[key]}:{})}));
 }
-root.SoloInfo={invalidate:s=>cache.delete(s),bag,company,forecast,policy,score,market,goods};
+root.SoloInfo={invalidate:s=>cache.delete(s),bag,participants,company,forecast,policy,score,market,goods};
 })(globalThis);

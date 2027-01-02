@@ -17,3 +17,13 @@
 #tableMiddleClass .middle-public-stock small b{font-size:inherit}#tableMiddleClass .middle-company-cards>.intel-company-shell{min-width:0}#tableMiddleClass .middle-company-cards>.intel-company-shell>button:first-child{width:100%;padding:0;border:1px solid #ad9b61;border-radius:6px;overflow:hidden;background:#3a3730}@media(max-width:899px){#soloStage #tableMiddleClass .middle-company-cards>.intel-company-shell{width:118px;flex:0 0 118px}}
 #soloStage[data-mode=idle] #soloTabletop.table-three-players[data-human=Middle]{grid-template-areas:'score score' 'policies policies' 'third third' 'public middle' 'enterprises enterprises' 'deals market' 'pool stock'}@media(max-width:899px){#soloStage[data-mode=idle] #soloTabletop.table-three-players[data-human=Middle]{grid-template-areas:'score score' 'policies policies' 'third third' 'public public' 'middle middle' 'enterprises enterprises' 'deals deals' 'market market' 'stock stock' 'pool pool'}}
 #soloStage[data-player=Middle] .working-mobile-status{border-color:#ad9558;background:#393629;color:#ecd596}.working-player-dialog[data-owner=Middle] .table-card-modes button[aria-pressed=true],.working-player-dialog[data-owner=Middle] #playCardEffect{background:#9b7a25;color:#fff}.working-player-dialog[data-owner=Middle] .working-basic-menu button{border-color:#8c7b4d}
+
+/* Card and free-action dialogs have one layout owner. */
+#tableCardDialog.working-player-dialog[open]{display:block}
+#tableCardDialog.working-player-dialog .working-dialog-body{width:100%;min-width:0}
+#tableCardDialog.working-player-dialog .working-card-actions{min-width:0;overflow-wrap:anywhere}
+#tableCardDialog.working-player-dialog .working-free-body{display:block;width:100%}
+#tableCardDialog.working-player-dialog .working-free-body>h2{display:none}
+@media(min-width:900px){#tableCardDialog.working-player-dialog .working-dialog-body:not(.working-free-body){grid-template-columns:210px minmax(0,1fr)}}
+#tableCardDialog.working-player-dialog [hidden]{display:none!important}
+.working-card-actions #playerCardSummary:not(:has(.notice)){display:none}
