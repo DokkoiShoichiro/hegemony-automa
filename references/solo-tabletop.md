@@ -53,3 +53,9 @@
 - 既存の企業設立・企業カード・商取引・輸出・政治のルールテストとブラウザ検証を併用する。
 
 全戦略・全盤面状態・他の参加構成を網羅した検証ではない。C&Cの未収録カードを追加したり、未確認の効果解釈を補完した変更でもない。
+
+## Phone board space
+
+The shared `reference` disclosure in `TableStage` groups the treasury/public stock, export card and business deals. On phones it starts collapsed; its preference is stored alongside the existing log/hand preferences, outside the game save and undo history. Older preferences without this key use the collapsed default. Desktop always shows these references. Only the collapsed strip sticks to the board; expanded cards scroll with it. Live deal selection moves into the transaction workspace independently of disclosure state.
+
+Phone hand height adapts to the viewport. The mobile header retains only the latest log entry, with all entries available in history; desktop retains three recent entries. Duplicate board score cards are hidden on phones because the same information is already accessible above the board. Short landscape screens put resources, public information, log, hand and turn controls in a side column so the board retains the viewport height. `mobile-board-space-browser.cjs` checks all five solo roles, portrait and landscape space budgets, keyboard disclosure, saved preferences, desktop resizing and draft/save preservation.
