@@ -54,7 +54,7 @@ function render(s,flow,commit){
   details.innerHTML=`${active&&(!used||pending)&&a.ready?`<form id="playerCardEffectForm"><div id="cardEffectFields"></div><p id="cardEffectPreview" class="setup-summary" aria-live="polite"></p><button id="playCardEffect" type="submit">${solo?'効果を使う':'このカードの効果を使う'}</button></form>`:''}`;
   if(!active||used&&!pending||!a.ready)return;
   const form=details.querySelector('form'),fields=form.querySelector('#cardEffectFields'),w=s.records.personal[owner].values,cap=s.records.personal.Capitalist.values;
-  const qtyField=(title,max)=>`<label>${title}<input id="effectQty" type="number" min="0" max="${max}" value="${Math.min(1,max)}"></label>`;
+  let sharedAssignment=null,sharedPurchase=null;const qtyField=(title,max)=>`<label>${title}<input id="effectQty" type="number" min="0" max="${max}" value="${Math.min(1,max)}"></label>`;
   if(a.effect==='stateCard'){root.StatePlayerUi.card(s,c,selected,form,commit);return;}
   if(a.effect==='middleCard'){root.MiddleCardsUi.render(s,c,selected,form,commit,pending);return;}
   if(a.effect.startsWith('politics')){politicalForm(s,owner,c,a.effect,pending,selected,form,commit);return;}
@@ -98,15 +98,7 @@ function render(s,flow,commit){
   else if(['specialization','signingBonus','deregulation'].includes(a.effect)){
    const specialization=a.effect==='specialization',deregulation=a.effect==='deregulation',reassign=specialization||deregulation&&s.positions[2]==='C',limit=deregulation?root.WCARecords.workingWorkerCount(s.records):specialization?3:4;
    fields.innerHTML=`${specialization?`<label>獲得する熟練労働者<select id="effectSkill">${Object.entries(skills).filter(([id])=>id!=='Gray').map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>`:''}<p>${deregulation?(reassign?'人数制限なく失業者・誓約中でない在職者を配置・移動できます。':'人数制限なく失業労働者を配置できます。2Bでは在職者の移動はできません。'):specialization?'獲得した熟練労働者も、この配置で使用できます。誓約中でない在職者は別の企業や組合へ移動できます。':'失業労働者だけを配置します。企業へ配置した1人につき所有者から4Vを受け取ります。'}企業・組合へ合わせて最大${limit}人。配置を省略することもできます。</p><div id="effectAssignments"></div>`;
-   const assignments=()=>{
-    const box=form.querySelector('#effectAssignments'),saved=new Map([...box.querySelectorAll('input,select')].map(el=>[el.dataset.assignmentKey,el.type==='checkbox'?el.checked:el.value]));
-    const virtual=JSON.parse(JSON.stringify(s.records));if(specialization)virtual.common.unemployed.Working[form.querySelector('#effectSkill').value]++;
-    const choices=P.workerChoices(virtual,reassign),workerLabel=worker=>worker.companyId?`${companyName(P.companyDefinition(virtual,worker.companyId))}・${worker.index+1}枠の${skills[worker.skill]}`:`${skills[worker.skill]}（失業${worker.count}人）`;
-    const options=(req,companyId,keep=false)=>`${keep?'<option value="keep">現在の労働者を残す</option>':''}${choices.filter(worker=>(!companyId||worker.companyId!==companyId)&&(req.type!=='Skilled'||req.color===worker.skill)).map(worker=>`<option value="${esc(worker.ref)}">${esc(workerLabel(worker))}</option>`).join('')}`;
-    const companies=Object.entries(virtual.companies).filter(([id,c])=>c.status==='built'&&c.slots.length>0&&c.slots.length<=limit&&!c.slots.some(slot=>slot.committed||slot.owner==='unknown'||slot.owner==='Middle')&&(reassign||c.slots.every(slot=>slot.owner==='empty')));
-    box.innerHTML=companies.map(([id,company])=>{const d=P.companyDefinition(virtual,id);return `<fieldset><label><input type="checkbox" data-assign-company="${id}" data-assignment-key="company:${id}">${esc(companyName(d))}</label><div class="card-assignment-slots" hidden>${company.slots.map((slot,index)=>`<label>${index+1}枠：${d.workers[index].type==='Skilled'?skills[d.workers[index].color]+'が必要':'任意の技能'}<select data-assign-slot="${id}" data-index="${index}" data-assignment-key="slot:${id}:${index}">${options(d.workers[index],id,slot.owner==='Working')}</select></label>`).join('')}</div></fieldset>`;}).join('')+(companies.length?'':'<p class="muted">現在、配置先として選べる企業はありません。</p>')+Object.entries(industries).filter(([industry])=>!virtual.personal.Working.unions[industry]).map(([industry,label])=>`<fieldset><label><input type="checkbox" data-assign-union="${industry}" data-assignment-key="union:${industry}">${label}の労働組合を設立（配置後に同産業で4人以上勤務、+2VP）</label><div class="card-assignment-slots" hidden><label>組合へ配置する熟練労働者<select data-union-worker="${industry}" data-assignment-key="union-worker:${industry}">${options({type:'Skilled',color:({Food:'Green',Luxury:'Blue',Health:'White',Education:'Orange',Media:'Purple'})[industry]})}</select></label></div></fieldset>`).join('');
-    box.querySelectorAll('input,select').forEach(el=>{const previous=saved.get(el.dataset.assignmentKey);if(el.type==='checkbox'){el.checked=previous===true;const slots=el.closest('fieldset').querySelector('.card-assignment-slots');slots.hidden=!el.checked;el.onchange=()=>{slots.hidden=!el.checked;};}else if([...el.options].some(option=>option.value===previous))el.value=previous;});
-   };
+   const assignments=()=>{const virtual=JSON.parse(JSON.stringify(s.records));if(specialization)virtual.common.unemployed.Working[form.querySelector('#effectSkill').value]++;const proxy=document.createElement('button');root.WorkerAssignmentUi.mount({...s,records:virtual},'Working',form.querySelector('#effectAssignments'),proxy,()=>{},{card:true,limit,allowEmpty:true,draftOnly:true,referenceWorkers:true,reassignWorking:reassign,onChange:plan=>{sharedAssignment=plan;form.dispatchEvent(new Event('input',{bubbles:true}));}});};
    if(specialization)form.querySelector('#effectSkill').onchange=assignments;assignments();
   }
   else if(owner==='Middle'&&a.effect==='investment'){
@@ -135,10 +127,9 @@ function render(s,flow,commit){
    if(investment)form.querySelector('#effectInvestmentMode').onchange=()=>{companies=candidates();fields.querySelector('fieldset')?.remove();buildPanel('effectBuild');};
   }
   else if(['unemploymentIncome','employmentIncome'].includes(a.effect)){
-   fields.innerHTML='<label><input id="effectPurchase" type="checkbox">給付後に商品・サービスを購入する</label><div id="effectPurchaseFields" hidden><label>資源<select id="effectPurchaseResource"><option value="health">医療</option><option value="education">教育</option><option value="food">食料</option><option value="luxury">ぜいたく品</option></select></label><div id="effectPurchaseSources"></div></div>';
-   if(a.effect==='unemploymentIncome')form.querySelectorAll('#effectPurchaseResource option[value="food"],#effectPurchaseResource option[value="luxury"]').forEach(o=>o.remove());
-   const sources=()=>{const key=form.querySelector('#effectPurchaseResource').value,ids=a.effect==='unemploymentIncome'?(['health','education'].includes(key)?['State']:[]):['Capitalist',...(root.MiddleClass?.hasMiddle(s.records)?['Middle']:[]),...(['health','education'].includes(key)?['State']:['Foreign'])];form.querySelector('#effectPurchaseSources').innerHTML=ids.map(id=>`<label>${{State:'国家',Capitalist:'資本家',Middle:'中産階級',Foreign:'海外市場'}[id]}から買う数量<input data-effect-source="${id}" type="number" min="0" max="${w.population}" value="0"></label>`).join('')||'<p class="muted">国家から購入できるのは医療・教育です。</p>';};
-   form.querySelector('#effectPurchase').onchange=()=>{form.querySelector('#effectPurchaseFields').hidden=!form.querySelector('#effectPurchase').checked;};form.querySelector('#effectPurchaseResource').onchange=sources;sources();
+   fields.innerHTML='<label><input id="effectPurchase" type="checkbox">給付後に商品・サービスを購入する</label><div id="effectPurchaseFields" hidden></div>';
+   sharedPurchase=root.PlayerActionUi.purchase(s,owner,form.querySelector('#effectPurchaseFields'),form.querySelector('#playCardEffect'),()=>{},{embedded:true,validate:false,...(a.effect==='unemploymentIncome'?{sources:['State'],resources:['health','education']}:{})});form.querySelector('#effectPurchase').onchange=()=>{form.querySelector('#effectPurchaseFields').hidden=!form.querySelector('#effectPurchase').checked;};
+
   }
   const plan=(preview=false)=>{
    const result={};if(form.querySelector('#effectExportOffers'))result.transactions=[...form.querySelectorAll('[data-effect-export]:checked')].map(el=>Number(el.dataset.effectExport));if(form.querySelector('#effectExportChoice'))result.choice=Number(form.querySelector('#effectExportChoice').value);if(a.effect==='foreignPartner'){result.dealIndex=Number(form.querySelector('#effectDealIndex').value);result.destination=form.querySelector('#effectDealDestination').value;}if(form.querySelector('#effectQty'))result.qty=Number(form.querySelector('#effectQty').value);
@@ -146,10 +137,7 @@ function render(s,flow,commit){
    if(form.querySelector('[data-effect-worker]'))result.workers=[...form.querySelectorAll('[data-effect-worker]')].map(x=>x.value).filter(Boolean);
    if(form.querySelector('#effectCompany'))result.companyId=form.querySelector('#effectCompany').value;
    if(form.querySelector('#effectSkill'))result.skill=form.querySelector('#effectSkill').value;
-   if(form.querySelector('#effectAssignments')){
-    result.allocations=[...form.querySelectorAll('[data-assign-company]:checked')].map(el=>({companyId:el.dataset.assignCompany,slots:[...form.querySelectorAll('[data-assign-slot]')].filter(slot=>slot.dataset.assignSlot===el.dataset.assignCompany&&slot.value!=='keep').map(slot=>({index:Number(slot.dataset.index),worker:slot.value}))})).filter(allocation=>allocation.slots.length);
-    result.unions=[...form.querySelectorAll('[data-assign-union]:checked')].map(el=>({industry:el.dataset.assignUnion,worker:[...form.querySelectorAll('[data-union-worker]')].find(worker=>worker.dataset.unionWorker===el.dataset.assignUnion).value}));
-   }
+   if(form.querySelector('#effectAssignments'))Object.assign(result,sharedAssignment||{allocations:[],unions:[]});
    if(owner==='Middle'&&a.effect==='investment'){result.companyId=form.querySelector('#effectMiddleBuildCompany').value;result.workers=[...form.querySelectorAll('[data-middle-build-worker]')].map(el=>el.value);result.wage=form.querySelector('#effectMiddleBuildWage')?.value;result.employee=form.querySelector('#effectMiddleBuildEmployee')?.value;}
    if(a.effect==='investment')result.mode=form.querySelector('#effectInvestmentMode').value;
    if(a.effect==='technology'){result.qty=Number(form.querySelector('#effectMachineryQty').value);result.companyIds=[...form.querySelectorAll('[data-effect-machinery]:checked')].map(el=>el.dataset.effectMachinery);}
@@ -158,7 +146,7 @@ function render(s,flow,commit){
    if(form.querySelector('#effectBuildCompany'))Object.assign(result,buildPlan('effectBuild'));
    if(a.effect==='businessExpansion'){result.builds=['effectBuild1','effectBuild2'].map(buildPlan);if(form.querySelector('[data-market-override]')?.open)result.marketAdds=[...form.querySelectorAll('[data-market-add]')].map(el=>el.value);else if(preview)result.marketAdds=root.WCARecords.marketCandidates(s.records).slice(0,2).map(d=>d.id);}
    if(a.effect==='generalStrike')result.companyIds=[...form.querySelectorAll('[data-effect-strike]:checked')].map(el=>el.dataset.effectStrike);
-   if(form.querySelector('#effectPurchase')?.checked)result.purchase={resource:form.querySelector('#effectPurchaseResource').value,purchases:[...form.querySelectorAll('[data-effect-source]')].map(x=>({source:x.dataset.effectSource,qty:Number(x.value)})).filter(x=>x.qty!==0)};
+   if(form.querySelector('#effectPurchase')?.checked)result.purchase=sharedPurchase.read();
    return result;
   };
   const preview=()=>{root.GameSymbols.decorateEffectFields(fields);const box=form.querySelector('#cardEffectPreview'),button=form.querySelector('#playCardEffect');try{

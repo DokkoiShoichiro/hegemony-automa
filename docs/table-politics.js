@@ -11,10 +11,10 @@ function decorate(s,table){
  for(const [id,p] of Object.entries(proposals)){const button=table.querySelector(`[data-table-policy="${id}"][data-table-position="${p.target}"]`);if(button)marker(button,p.proposer);}
 }
 function propose(s,uid,commit,refresh,{effect=null}={}){
- root.Tabletop.close();const table=$('soloTabletop'),zone=$('tablePlayZone'),card=root.PlayerCards.card('Capitalist',uid),pending=s.pendingPlayerCard;
- const current={cancel:refresh,id:null,position:null,immediate:effect!=='politicsRadical'&&effect!=='politicsPolling'&&s.records.personal.Capitalist.values.billMarkers<1&&s.records.personal.Capitalist.values.influence>0,event:null};draft=current;freeze();document.body.classList.add('tabletop-proposing');
+ root.Tabletop.close();const table=$('soloTabletop'),zone=$('tablePlayZone'),owner=E.humanClass(s),card=root.PlayerCards.card(owner,uid),pending=s.pendingPlayerCard;
+ const current={cancel:refresh,id:null,position:null,immediate:effect!=='politicsRadical'&&effect!=='politicsPolling'&&s.records.personal[owner].values.billMarkers<1&&s.records.personal[owner].values.influence>0,event:null};root.ActionWorkspace.open('proposing',refresh);draft=current;
  zone.innerHTML=`<div class="table-build-card playing-card">${root.Tabletop.cardFace(card,uid)}</div><div class="table-proposal-controls"><p id="tableProposalStatus" role="status">提議先の区画を選ぶ${pending?.step==='second'?' · 2つ目の法案':''}</p>${effect!=='politicsRadical'&&effect!=='politicsPolling'?'<div class="table-proposal-modes"><button type="button" data-proposal-immediate="false">通常提議</button><button type="button" data-proposal-immediate="true">即時投票 · 影響力1</button></div>':''}<div class="table-build-actions"><button type="button" id="tableProposalCancel" class="quiet">戻す</button><button type="button" id="tableProposalCommit" disabled>${effect==='politicsPolling'?'提出して5個を公開':'法案を置く'}</button></div></div>`;
- const event=(id,position)=>effect?{type:pending?'playerCardContinue':'playerCardEffect',cardUid:uid,plan:{id,position,immediate:current.immediate}}:{type:'playerPolicy',cardUid:uid,id,position,immediate:current.immediate};
+ const event=(id,position)=>effect?{type:pending?'playerCardContinue':'playerCardEffect',cardUid:uid,plan:{id,position,immediate:current.immediate}}:{type:{Capitalist:'playerPolicy',Working:'workingPolicy',Middle:'middlePolicy'}[owner],cardUid:uid,id,position,target:position,immediate:current.immediate};
  function draw(){
   let legalCount=0;current.event=null;table.querySelectorAll('.table-bill-token.preview').forEach(el=>el.remove());
   for(const button of table.querySelectorAll('[data-table-policy]')){
@@ -22,9 +22,9 @@ function propose(s,uid,commit,refresh,{effect=null}={}){
    try{E.previewProposal(s,event(id,position));allowed=true;}catch{}
    if(allowed)legalCount++;button.disabled=!allowed;button.classList.toggle('proposal-eligible',allowed);button.setAttribute('aria-pressed',String(current.id===id&&current.position===position));
    button.onclick=()=>{current.id=id;current.position=position;draw();};
-   if(allowed&&current.id===id&&current.position===position){current.event=event(id,position);marker(button,'Capitalist',true);}
+   if(allowed&&current.id===id&&current.position===position){current.event=event(id,position);marker(button,owner,true);}
   }
-  for(const button of zone.querySelectorAll('[data-proposal-immediate]')){button.setAttribute('aria-pressed',String((button.dataset.proposalImmediate==='true')===current.immediate));button.disabled=button.dataset.proposalImmediate==='true'?s.records.personal.Capitalist.values.influence<1:s.records.personal.Capitalist.values.billMarkers<1;button.onclick=()=>{current.immediate=button.dataset.proposalImmediate==='true';draw();};}
+  for(const button of zone.querySelectorAll('[data-proposal-immediate]')){button.setAttribute('aria-pressed',String((button.dataset.proposalImmediate==='true')===current.immediate));button.disabled=button.dataset.proposalImmediate==='true'?s.records.personal[owner].values.influence<1:s.records.personal[owner].values.billMarkers<1;button.onclick=()=>{current.immediate=button.dataset.proposalImmediate==='true';draw();};}
   root.TableInfo?.policyContext(s,current.id,current.position,zone.querySelector('.table-proposal-controls'));
   $('tableProposalCommit').disabled=!current.event;$('tableProposalStatus').textContent=current.event?`政策${current.id} · ${s.positions[current.id]} → ${current.position}${pending?.step==='second'?' · 2つ目':''}`:legalCount?'提議先の区画を選ぶ':'提議できる区画がありません';
  }
@@ -37,7 +37,7 @@ function cubeRows(cubes,sides,neutral='不参加'){
 function resultHtml(r){return `<div class="table-vote-outcome ${r.passed?'passed':'failed'}"><strong>政策${r.proposal.id} · ${r.passed?'可決':'否決'}</strong><span>賛成 ${r.totals.favor} ／ 反対 ${r.totals.against}</span>${Object.entries(r.vp||{}).map(([id,n])=>`<span>${names[id]} ＋${root.GameSymbols.icon('vp',n)}</span>`).join('')}</div>`;}
 function render(s,table,commit,refresh){
  decorate(s,table);
- if(E.humanClass(s)==='Capitalist'&&s.phase==='player'&&s.pendingPlayerCard?.kind==='politics'){
+ if(s.phase==='player'&&s.pendingPlayerCard?.kind==='politics'){
   const p=s.pendingPlayerCard,effect=root.PlayerCards.effects[p.cardId];
   if(p.step==='second'&&supports(effect)){propose(s,p.uid,commit,refresh,{effect});return true;}
   if(p.step==='poll'){
@@ -67,6 +67,6 @@ function render(s,table,commit,refresh){
  if(last){const result=document.createElement('section');result.id='tableVoteResult';result.className='table-last-election';result.innerHTML=resultHtml(last)+`<div class="table-result-cubes">${Object.entries(last.cubes).map(([id,n])=>Array.from({length:n},()=>`<span class="table-vote-cube" data-vote-owner="${id}" aria-label="${names[id]}の投票駒"></span>`).join('')).join('')}</div>`;table.querySelector('.table-policies').after(result);}
  return false;
 }
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&draft&&!document.querySelector('dialog[open]')){event.preventDefault();draft.cancel();}});
+
 root.TablePolitics={supports,propose,render,reset};
 })(globalThis);

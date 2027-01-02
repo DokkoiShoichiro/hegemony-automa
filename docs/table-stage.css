@@ -79,3 +79,13 @@ body.solo-stage{padding:0;overflow:hidden;height:100dvh}body.solo-stage>main,bod
 @media(max-width:899px){#soloStage [data-shared-free] .use-resource-grid{grid-template-columns:minmax(0,1fr)}#soloStage [data-shared-free] .use-resource-card{padding:9px}#soloStage [data-shared-free] [data-free-kind]{padding:8px;min-height:44px}#soloStage .table-influence-head{gap:7px}#soloStage .table-influence-head label{font-size:.72rem}}
 #soloStage [data-shared-free] .use-resource-card:last-child{grid-column:auto}
 #soloStage.stage-finished #gameActionLog{z-index:201}
+#soloStage .build-worker-classes{width:100%;display:flex;gap:6px;justify-content:center;margin-bottom:8px}
+#soloStage .build-worker-classes>button{padding:7px 12px;background:#344852;color:#e9eef0;border:1px solid #72848e;border-radius:5px}
+#soloStage .build-worker-classes>button[aria-pressed=true]{border-color:#66d1e7;background:#175769}
+#soloStage #tableWorkerPool{flex-wrap:wrap}#soloStage .table-policy-prices{display:block}#soloStage .shared-price-picker{margin:10px 0}
+#tableCardDialog [hidden]{display:none!important}
+#soloStage .table-warehouse[data-owner=Middle]{grid-template-columns:minmax(0,1fr)}
+#soloStage #tableExportChoices{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#soloStage #tableExportChoices button{padding:8px 12px;background:#344852;color:#e9eef0;border:1px solid #72848e;border-radius:5px}
+#soloStage #tableExportChoices button[aria-pressed=true]{border-color:#66d1e7;background:#175769}
+#soloStage #tableWorkerPool>button:has(>small){flex-wrap:wrap;max-width:108px}#soloStage #tableWorkerPool>button>small{flex-basis:100%;font-size:.5rem;line-height:1.3;overflow-wrap:anywhere}

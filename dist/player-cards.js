@@ -98,9 +98,10 @@ function bonusAmount(bonus,bases={}){
 }
 function number(value,label){check(Number.isSafeInteger(value)&&value>=0,`${label}は0以上の整数です`);return value;}
 function known(value,label){check(Number.isSafeInteger(value)&&value>=0,`${label}が未確認です`);return value;}
-function payState(r,amount){const state=r.personal.State.values;known(state.cash,'国庫');known(state.loans,'国家の貸付金');while(state.cash<amount){state.cash+=50;state.loans++;}state.cash-=amount;}
-function payCap(cap,amount,capitalOnly=false){known(cap.capital,'資本');known(cap.loans,'資本家の貸付金');if(!capitalOnly)known(cap.revenue,'収入');while(cap.capital+(capitalOnly?0:cap.revenue)<amount){cap.capital+=50;cap.loans++;}if(capitalOnly)cap.capital-=amount;else{const revenue=Math.min(cap.revenue,amount);cap.revenue-=revenue;cap.capital-=amount-revenue;}}
-function payWorking(w,amount){check(known(w.cash,'支払い資金')>=amount,'支払い資金が足りません');w.cash-=amount;}
+function payState(r,amount){return root.GameOperations.pay(r.personal.State.values,amount,{borrow:true});}
+function payCap(cap,amount,capitalOnly=false){return root.GameOperations.pay(cap,amount,{accounts:capitalOnly?['capital']:['revenue','capital'],borrow:true,borrowAccount:'capital'});}
+function payWorking(w,amount){return root.GameOperations.pay(w,amount);}
+
 const defs=()=>[...(root.WCA_COMPANIES||[]),...(root.WCA_EXTRA_COMPANIES||[])];
 const def=id=>defs().find(d=>d.id===id);
 const built=(r,owner)=>Object.entries(r.companies).filter(([id,c])=>c.status==='built'&&def(id)?.class===owner);
@@ -187,16 +188,16 @@ function buildCompany(records,positions,plan,half=false,investmentMode=null){
  const d=def(plan.companyId);check(d?.class==='Capitalist'&&(!half||['Food','Luxury'].includes(d.industry)),half?'食料または贅沢品の資本家企業を選んでください':'資本家企業を選んでください');
  if(investmentMode==='search'){check(root.WCARecords.marketCandidates(records).some(candidate=>candidate.id===d.id),'未使用の企業山札から選んでください');records.companies[d.id].status='market';}
  check(records.companies[d.id]?.status==='market','資本家の企業市場から選んでください');
- const workers=plan.workers||[],hasWages=Object.keys(d.wages||{}).length>0,minimum=({A:3,B:2,C:1})[positions[2]],wage=hasWages?plan.wage:'unknown';
+ const workerOwner=plan.workerOwner||'Working';check(['Working','Middle'].includes(workerOwner)&&records.participants[workerOwner]!=='absent','配置する階級が不正です');const workers=plan.workers||[],hasWages=Object.keys(d.wages||{}).length>0,minimum=({A:3,B:2,C:1})[positions[2]],wage=hasWages?plan.wage:'unknown';
  check(Array.isArray(workers)&&(workers.length===0||workers.length===d.workers.length),'設立時は企業の全スロットを埋めてください');
  check(!hasWages||['L1','L2','L3'].includes(wage)&&Number(wage.slice(1))>=minimum,'賃金は政策2の最低賃金以上にしてください');
  for(const key of ['revenue','capital','loans'])known(records.personal.Capitalist.values[key],'資本家の'+key);if(half)for(const key of ['cash','loans'])known(records.personal.State.values[key],'国家の'+key);
  const common=copy(records.common),slots=d.workers.map((req,index)=>{
   if(!workers.length)return {owner:'empty',skill:req.color,committed:false};
   const skill=workers[index];check(skills.includes(skill)&&(req.type!=='Skilled'||req.color===skill),'必要な技能と一致しません');
-  check(Number(common.unemployed.Working[skill])>0,'失業労働者が足りません');common.unemployed.Working[skill]--;return {owner:'Working',skill,committed:true};
+  check(Number(common.unemployed[workerOwner][skill])>0,'失業労働者が足りません');common.unemployed[workerOwner][skill]--;return {owner:workerOwner,skill,committed:true};
  });
- if(workers.length){const unskilled=d.workers.filter(req=>req.type!=='Skilled').length,gray=Math.min(known(records.common.unemployed.Working.Gray,'未熟練失業者'),unskilled);check(workers.filter(skill=>skill==='Gray').length===gray,'設立時の未熟練枠は未熟練失業者を優先してください');}
+ if(workers.length){const unskilled=d.workers.filter(req=>req.type!=='Skilled').length,gray=Math.min(known(records.common.unemployed[workerOwner].Gray,'未熟練失業者'),unskilled);check(workers.filter(skill=>skill==='Gray').length===gray,'設立時の未熟練枠は未熟練失業者を優先してください');}
  const value={status:'built',wage,operating:d.workers.length===0||workers.length?'yes':'no',machinery:false,strike:false,note:'',slots};
  const discount=investmentMode==='discount'?Math.min(10,d.cost):0;
  if(investmentMode==='search')payCap(records.personal.Capitalist.values,10);

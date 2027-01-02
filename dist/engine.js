@@ -147,10 +147,10 @@ function drawPoliticalCubes(s,total,provided){
  for(let i=0;i<total;i++)drawPoliticalCube(s,drawn,refills,requested);
  s.lastPlayerCard.politics.refills=refills;return drawn;
 }
-function proposePolitical(s,owner,cardId,plan,exclude){
- const id=String(plan.id),from=s.positions[id],target=plan.position,radical=root.PlayerCards.effects[cardId]==='politicsRadical';
+function proposePolitical(s,owner,cardId,plan,exclude,{allowDistant=false}={}){
+ const id=String(plan.id),from=s.positions[id],target=plan.position,radical=root.PlayerCards?.effects[cardId]==='politicsRadical';
  requireThat(politicalOptions(s,owner,cardId,exclude).includes(id),'この政策には提議できません（2つ目は異なる政策です）');
- requireThat(['A','B','C'].includes(target)&&target!==from&&(radical||Math.abs(target.charCodeAt(0)-from.charCodeAt(0))===1),'提議先が不正です。通常は隣接する区画を選んでください');
+ requireThat(['A','B','C'].includes(target)&&target!==from&&(radical||allowDistant||Math.abs(target.charCodeAt(0)-from.charCodeAt(0))===1),'提議先が不正です。通常は隣接する区画を選んでください');
  requireThat(!radical||!plan.immediate,'急進的改革では即時投票を行えません');
  const values=s.records.personal[owner].values,proposal={id,proposer:owner,from,target,round:s.round,turn:s.turn};
  if(plan.immediate){requireThat(values.influence>0,'即時投票に必要な影響力がありません');values.influence--;beginElection(s,[{...proposal,immediate:true}],'immediate','player');}
@@ -187,9 +187,9 @@ function applyPlayerPolitics(s,played,plan={},continuing=false,preview=false){
 }
 // Validate a proposal without revealing polling cubes or advancing randomness.
 function previewProposal(state,event){
- requireThat(['playerPolicy','playerCardEffect','playerCardContinue'].includes(event.type),'法案のプレビューではありません');
- if(event.type==='playerCardEffect')requireThat(['politicsMovement','politicsRadical','politicsDouble','politicsPolling'].includes(root.PlayerCards.effects[root.PlayerCards.card('Capitalist',event.cardUid)?.id]),'法案を提出するカードではありません');
- if(event.type==='playerCardEffect'&&root.PlayerCards.effects[root.PlayerCards.card('Capitalist',event.cardUid)?.id]==='politicsPolling'){
+ requireThat(['playerPolicy','workingPolicy','middlePolicy','playerCardEffect','playerCardContinue'].includes(event.type),'法案のプレビューではありません');
+ if(event.type==='playerCardEffect')requireThat(['politicsMovement','politicsRadical','politicsDouble','politicsPolling'].includes(root.PlayerCards.effects[root.PlayerCards.card(humanClass(state),event.cardUid)?.id]),'法案を提出するカードではありません');
+ if(event.type==='playerCardEffect'&&root.PlayerCards.effects[root.PlayerCards.card(humanClass(state),event.cardUid)?.id]==='politicsPolling'){
   const s=copy(state),played=root.PlayerCards.consume(s,event);applyPlayerPolitics(s,played,event.plan,false,true);validate(s);return s;
  }
  return reduce(state,event);
@@ -360,26 +360,16 @@ function reduceEvent(state,e){requireThat(!state.voteReview||['electionContinue'
  case 'publicSectorApply':requireThat(s.phase==='publicSector'&&s.pendingPublicSector,'公共部門の選択ではありません');root.StatePlayer.resolvePublicSector(s,e.plan);note='政府が公共部門の企業・労働者を選択';break;
  case 'middleBasic':requireThat(s.phase==='player'&&root.MiddleClass?.isThree(s.records)&&!s.middleBasicUsed,'中産階級の基本アクションを実行できません');s.records=root.MiddleClass.basic(s.records,s.positions,e.plan);s.middleBasicUsed=true;note=`中産階級：${e.plan.action}を実行`;break;
  case 'middleFree':requireThat(s.phase==='player'&&root.MiddleClass?.isThree(s.records),'中産階級の手番ではありません');s.records=root.MiddleClass.free(s.records,s.positions,e.plan);note=`中産階級：${e.plan.action}（フリーアクション）`;break;
- case 'middlePolicy':{requireThat(s.phase==='player'&&root.MiddleClass?.isThree(s.records)&&!s.middleBasicUsed,'中産階級の法案提議を実行できません');const id=String(e.id),target=e.target??e.position,from=s.positions[id],m=s.records.personal.Middle.values;requireThat(/^[1-7]$/.test(id)&&['A','B','C'].includes(target)&&Math.abs(target.charCodeAt(0)-from.charCodeAt(0))===1&&!s.proposals[id],'隣接区画の未提議政策を選んでください');requireThat(m.billMarkers>0,'法案マーカーがありません');s.middleBasicUsed=true;if(e.immediate){requireThat(m.influence>=1,'即時投票の影響力がありません');m.influence--;beginElection(s,[{id,from,target,proposer:'Middle',immediate:true}],'immediate','player');}else{m.billMarkers--;s.proposals[id]={from,target,proposer:'Middle',round:s.round,turn:s.turn};}note=`中産階級が政策${id}を${target}へ提議`;break;}
+ case 'middlePolicy':{requireThat(s.phase==='player'&&root.MiddleClass?.isThree(s.records)&&!s.middleBasicUsed,'中産階級の法案提議を実行できません');const p=proposePolitical(s,'Middle',null,{id:e.id,position:e.target??e.position,immediate:e.immediate});s.middleBasicUsed=true;note=`中産階級が政策${p.id}を${p.target}へ提議`;break;}
  case 'middleNeeds':{requireThat(s.phase==='production'&&s.production.step==='middleNeeds'&&root.MiddleClass?.hasMiddle(s.records),'中産階級の需要充足ではありません');const result=root.MiddleClass.foodNeeds(s.records,s.positions,e.plan);s.records=result.records;s.production.step='imf';note=`中産階級の食料需要を充足（支払${result.total}）`;break;}
  case 'workingBasic':{
   requireThat(s.phase==='player'&&s.automaClass!=='Working'&&s.records?.participants.Working==='human','労働者プレイヤーの手番ではありません');requireThat(!s.workingBasicUsed,'この手番の基本アクションは実行済みです');
   s.records=root.WCARecords.applyWorkingBasic(s.records,e.plan,s.positions);s.workingBasicUsed=true;note=`労働者が基本アクション ${e.plan.action} を実行`;break;}
- case 'workingPolicy':{
-  requireThat(s.phase==='player'&&s.automaClass!=='Working'&&s.records?.participants.Working==='human','労働者プレイヤーの手番ではありません');requireThat(!s.workingBasicUsed,'この手番の基本アクションは実行済みです');
-  const id=e.id,from=s.positions[id],target=e.position,w=s.records.personal.Working.values;requireThat(/^[1-7]$/.test(id)&&!s.proposals[id],'この政策には提議できません');requireThat(['A','B','C'].includes(target)&&Math.abs(target.charCodeAt(0)-from.charCodeAt(0))===1,'基本アクションでは隣接する区画へ提議してください');
-  if(e.immediate){requireThat(w.influence>0,'即時投票に必要な影響力がありません');w.influence--;beginElection(s,[{id,proposer:'Working',from,target,immediate:true}],'immediate','player');}
-  else {requireThat(w.billMarkers>0,'法案マーカーがありません');w.billMarkers--;s.proposals[id]={proposer:'Working',from,target,round:s.round,turn:s.turn};aside(s,'policies',id,'bill:Working');}
-  s.workingBasicUsed=true;note=`労働者が政策${id}を${target}へ提議`;break;}
+ case 'workingPolicy':{requireThat(s.phase==='player'&&s.automaClass!=='Working'&&s.records?.participants.Working==='human'&&!s.workingBasicUsed,'労働者プレイヤーの手番ではありません');const p=proposePolitical(s,'Working',null,{id:e.id,position:e.position,immediate:e.immediate});s.workingBasicUsed=true;note=`労働者が政策${p.id}を${p.target}へ提議`;break;}
  case 'playerCardReveal':{requireThat(played,'アプリ内の手札管理が必要です');root.PlayerCards.revealExport(s,played);note=`輸出カード${s.pendingPlayerCard.revealed.length}枚を公開（交換・売却を選んで継続）`;break;}
  case 'playerCardContinue':{const pending=s.pendingPlayerCard;requireThat(pending&&s.phase==='player','継続中のカード効果がありません');if(pending.kind==='politics')applyPlayerPolitics(s,{owner:pending.owner,uid:pending.uid,definition:root.PlayerCards.definition(pending.owner,pending.cardId)},e.plan,true);else root.PlayerCards.applyEffect(s,pending.owner,root.PlayerCards.definition(pending.owner,pending.cardId),e.plan);note='カード効果を継続';break;}
  case 'playerCardEffect':{if(played?.definition.id==='cc_business_expansion'&&e.plan?.marketAdds===undefined)e={...e,plan:{...copy(e.plan),marketAdds:root.WCARecords.randomMarket(s.records,Math.min(2,root.WCARecords.marketCandidates(s.records).length))}};if(played?.owner==='State'){const policy=root.StatePlayer.cardEffect(s,played.definition,e.plan||{});if(policy)proposeState(s,policy);note=played.definition.name+'の効果を実行';break;}requireThat(played,'アプリ内の手札管理が必要です');const hadDemo=!!s.records.common.tokens.demonstration;if(politicalEffect(played.definition.id))applyPlayerPolitics(s,played,e.plan);else root.PlayerCards.applyEffect(s,played.owner,played.definition,e.plan);if(hadDemo&&!s.records.common.tokens.demonstration&&s.aside.actions.DEM==='demonstration')place(s,'actions','DEM',0);note=`${played.definition.name}の効果を実行`;break;}
- case 'playerPolicy':{
-  requireThat(s.phase==='player'&&s.records,'資本家の手番ではありません');const id=e.id,current=s.positions[id],target=e.position,cap=s.records.personal.Capitalist.values;requireThat(/^[1-7]$/.test(id)&&!policyHasPendingBill(s,id),'この政策には提議できません');requireThat(['A','B','C'].includes(target)&&target!==current,'現在と異なる提議先を選んでください');
-  if(s.playerCards)requireThat(Math.abs(target.charCodeAt(0)-current.charCodeAt(0))===1,'基本アクションでは隣接する区画へ提議してください');
-  if(e.immediate){requireThat(cap.influence>0,'即時投票に必要な影響力がありません');cap.influence--;beginElection(s,[{id,proposer:'Capitalist',from:current,target,immediate:true}],'immediate','player');note=`資本家が政策${id}を${target}へ提議し即時投票を開始`;
-  }else{requireThat(cap.billMarkers>0,'法案マーカーがありません');cap.billMarkers--;s.proposals[id]={proposer:'Capitalist',from:current,target,round:s.round,turn:s.turn};aside(s,'policies',id,'bill:Capitalist');note=`資本家が政策${id}を${target}へ提議`;}
-  break;}
+ case 'playerPolicy':{requireThat(s.phase==='player'&&s.records,'資本家の手番ではありません');const p=proposePolitical(s,'Capitalist',null,{id:e.id,position:e.position,immediate:e.immediate},null,{allowDistant:!s.playerCards});note=`資本家が政策${p.id}を${p.target}へ提議${e.immediate?'し即時投票を開始':''}`;break;}
  case 'playerPurchase':{requireThat(s.phase==='player'&&s.records,'資本家の手番ではありません');if(s.playerCards)requireThat(e.plan?.source==='BusinessDeal','資本家の基本アクションでは商取引カードを選んでください');const before=copy(s.records.personal.Capitalist.values),deal=e.plan?.source==='BusinessDeal'?copy(s.records.trade.businessDeals[e.plan.dealIndex]||null):null,result=root.WCARecords.applyCapitalistPurchase(s.records,e.plan,s.positions['6']);s.records=result.records;const after=s.records.personal.Capitalist.values,loans=after.loans-before.loans;s.lastPurchase={round:s.round,turn:s.turn,cardUid:e.cardUid||null,source:e.plan.source,deal,base:result.base,tariff:result.tariff,total:result.total,destination:result.destination,food:result.food,luxury:result.luxury,stored:copy(result.stored),lost:copy(result.lost),storage:copy(result.storage),payment:{revenue:before.revenue-after.revenue,capital:before.capital+loans*50-after.capital,loans}};note=`資本家が${result.food?`食料${result.food}`:''}${result.food&&result.luxury?'・':''}${result.luxury?`ぜいたく品${result.luxury}`:''}を購入（本体${result.base}・関税${result.tariff}・合計${result.total}）`;break;}
  case 'playerBuild':requireThat(s.phase==='player'&&s.records,'資本家の手番ではありません');s.records=root.WCARecords.applyCapitalistBuild(s.records,e.id,e.value,e.common);note=`資本家が${e.id}を設立`;break;
  case 'policyPriceAdjust':{requireThat(isSolo(s)&&s.priceAdjustment&&!s.voteReview,'価格調整の機会がありません');requireThat(Array.isArray(e.changes)&&e.changes.every(x=>s.priceAdjustment.includes(x.resource)),'対象外の販売価格です');if(e.changes.length)s.records=humanClass(s)==='Middle'?root.MiddleClass.free(s.records,s.positions,{action:'PRICE',changes:e.changes}):root.WCARecords.applyCapitalistFree(s.records,{action:'PRICE',changes:e.changes},s.positions);delete s.priceAdjustment;note='政策変更後の販売価格を確認';break;}

@@ -6,7 +6,7 @@ const M=root.MiddleClass,R=root.WCARecords,copy=x=>JSON.parse(JSON.stringify(x))
 const skills=['Gray','Green','Blue','White','Orange','Purple'],resources=['food','luxury','health','education'];
 const check=(ok,message)=>{if(!ok)throw Error(message);};
 const integer=(n,label)=>{check(Number.isSafeInteger(n)&&n>=0,label+'は0以上の整数です');return n;};
-function payState(r,amount){const v=r.personal.State.values;integer(v.cash,'国庫');integer(v.loans,'国家の貸付金');while(v.cash<amount){v.cash+=50;v.loans++;}v.cash-=amount;}
+function payState(r,amount){return root.GameOperations.pay(r.personal.State.values,amount,{borrow:true});}
 function grant(r,amount){payState(r,amount);r.personal.Middle.values.cash+=amount;}
 function employees(r){return Object.entries(r.companies).filter(([id,c])=>M.definition(r,id)?.class==='Middle'&&c.status==='built'&&c.slots.some(x=>x.owner==='Working')).map(([id])=>id);}
 function external(r){return Object.entries(r.companies).filter(([id,c])=>['State','Capitalist'].includes(M.definition(r,id)?.class)&&c.status==='built'&&c.slots.some(x=>x.owner==='Middle'));}
@@ -14,7 +14,8 @@ function staff(records,moves){const r=copy(records);check(Array.isArray(moves)&&
  check(!used.has(key),'同じ従業員枠を重複して選べません');used.add(key);check(d?.class==='Middle'&&c?.status==='built'&&c.operating==='yes'&&Number.isSafeInteger(i)&&d.workers[i]?.type!=='MiddleClass'&&c.slots[i]?.owner==='empty','操業中の自分の企業の空き従業員枠を選んでください');
  check(skills.includes(skill)&&r.common.unemployed.Working[skill]>0&&(d.workers[i].type==='Unskilled'||d.workers[i].color===skill),'必要な技能を持つ労働者階級の失業者が足りません');r.common.unemployed.Working[skill]--;c.slots[i]={owner:'Working',skill,committed:true};
  }return R.validate(r);}
-function exportGoods(records,counts,max){const r=copy(records),offers=r.trade.exportCard.offers,m=r.personal.Middle.values;check(Array.isArray(counts)&&counts.length===offers.length,'輸出取引の回数を選んでください');let total=0;for(let i=0;i<counts.length;i++){const n=integer(counts[i],'輸出回数'),offer=offers[i];check(n<=max,'各輸出取引は最大'+max+'回です');if(!n)continue;check(resources.includes(offer.resource)&&m[offer.resource]>=offer.quantity*n,'販売用倉庫の輸出在庫が足りません');m[offer.resource]-=offer.quantity*n;m.cash+=offer.revenue*n;m.vp+=n;total+=n;}check(total>0,'輸出取引を1つ以上選んでください');return {records:R.validate(r),transactions:total};}
+function exportGoods(records,counts,max){const r=copy(records),transactions=root.GameOperations.exportCounts(r,'Middle',counts,max);return {records:R.validate(r),transactions};}
+
 function build(records,positions,plan,options={}){const r=copy(records),d=M.definition(r,plan.companyId);check(d?.class==='Middle'&&r.companies[d.id]?.status==='market','中産階級の企業市場から選んでください');const selected=plan.workers;check(Array.isArray(selected),'設立に必要な労働者を選んでください');let workers=selected;
  if(options.supply){const fromSupply=selected.filter(ref=>typeof ref==='string'&&ref.startsWith('supply:'));check(fromSupply.length===1,'サプライから熟練労働者1人を使ってください');const skill=fromSupply[0].split(':')[1];check(skills.includes(skill)&&skill!=='Gray','サプライの熟練技能を選んでください');r.common.unemployed.Middle[skill]++;workers=selected.map(ref=>ref===fromSupply[0]?'u:'+skill:ref);}
  const cost=options.statePays?0:Math.max(0,d.cost-(options.discount||0));if(options.statePays)payState(r,d.cost);

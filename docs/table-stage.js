@@ -31,6 +31,7 @@ function syncFooter(table){
 function layout(){
  queued=false;if(!scene||recordsOpen)return;const table=$('soloTabletop'),body=document.body;if(!table)return;
  const building=table.classList.contains('placing-company'),proposing=body.classList.contains('tabletop-proposing'),company=table.classList.contains('targeting-company')||body.classList.contains('tabletop-choosing')&&!!table.querySelector('.table-company-eligible'),center=['tabletop-election','tabletop-dealing','tabletop-exporting','tabletop-trading','tabletop-choosing'].some(c=>body.classList.contains(c))||!!table.querySelector('#tablePolling,.table-policy-prices,.working-food-choice,.middle-preparation-choice');
+ const reference=scene.node.querySelector('.scene-board-reference');$('soloStageBoard').style.scrollPaddingTop=((reference?.offsetHeight||0)+(mobile()?40:8))+'px';
  const next=building?'build':proposing?'policy':company?'companies':center?'action':'idle';
  if(mode!==next){mode=next;scene.node.dataset.mode=mode;setFocus(['build','policy','companies'].includes(mode)?'board':'action');selection='';$('soloStageBoard').scrollTop=0;}
  const chosen=[...table.querySelectorAll('.table-company[aria-pressed=true],[data-table-market][aria-pressed=true],[data-table-policy][aria-pressed=true]:not(:disabled)')].map(n=>n.dataset.tableCompany||n.dataset.tableMarket||n.dataset.tablePolicy+':'+n.dataset.tablePosition).join('|');

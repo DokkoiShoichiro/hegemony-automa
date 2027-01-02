@@ -19,6 +19,6 @@ const {chromium}=require(process.argv[2]||'playwright'),assert=require('node:ass
  // An unstaffed company is a legal strategic choice and remains stopped.
  await begin();await page.locator('#tableBuildCommit').click();s=await saved();assert.equal(s.records.companies[fixture.id].operating,'no');assert(s.records.companies[fixture.id].slots.every(x=>x.owner==='empty'));same(s.records.common.unemployed,initial.records.common.unemployed);await page.locator('#undo').click();same(await saved(),initial);
  // A drag of a worker to its eligible slot only changes the draft.
- await begin();await page.locator('[data-table-worker=Green]').dragTo(page.locator(`[data-table-slot="${skilled}"]`));assert.equal(await page.locator(`[data-table-slot="${skilled}"]`).getAttribute('class'),'planned skill-Green');same(await saved(),initial);await page.locator('#tableBuildCancel').click();same(await saved(),initial);
+ await begin();await page.locator('[data-table-worker=Green]').dragTo(page.locator(`[data-table-slot="${skilled}"]`));assert(await page.locator(`[data-table-slot="${skilled}"].planned .skill-Green`).count()>0);same(await saved(),initial);await page.locator('#tableBuildCancel').click();same(await saved(),initial);
  assert.deepEqual(errors,[]);console.log('PASS table build: market selection, skill legality, finite worker supply, partial plan blocking, click/drag placement, provisional cancel, staffed/stopped builds, card/cost/pool updates, reload/undo and four widths');
  }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

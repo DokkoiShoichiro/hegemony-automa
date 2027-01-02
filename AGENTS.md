@@ -14,3 +14,7 @@ Do not edit `docs/` directly. Do not remove rule-source notes or silently resolv
 
 The app has no runtime package dependencies. `npm start` serves `dist/` at `http://127.0.0.1:4173`. The main automated suite is `npm test`; browser scripts in `tests/*-browser.cjs` require Playwright as their first command-line argument and are optional unless the task changes UI behavior.
 
+
+## Shared game operations
+
+Identical player operations must use one interaction component and one source of validation. Share candidate selection, draft preview, payment, confirmation, cancellation and keyboard behavior across classes and across basic/card entry points. Express class-specific accounts and card-specific limits, discounts, restrictions or follow-up steps as explicit parameters. Do not copy an operation into another class UI or add another solo dialog for it. Preserve saved event formats and explicit human decisions. When changing a shared operation, test more than one class/entry point, including cancel without mutation, exact costs, one-card consumption and undo/reload.
