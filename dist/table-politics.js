@@ -37,7 +37,7 @@ function cubeRows(cubes,sides,neutral='不参加'){
 function resultHtml(r){return `<div class="table-vote-outcome ${r.passed?'passed':'failed'}"><strong>政策${r.proposal.id} · ${r.passed?'可決':'否決'}</strong><span>賛成 ${r.totals.favor} ／ 反対 ${r.totals.against}</span>${Object.entries(r.vp||{}).map(([id,n])=>`<span>${names[id]} ＋${root.GameSymbols.icon('vp',n)}</span>`).join('')}</div>`;}
 function render(s,table,commit,refresh){
  decorate(s,table);
- if(s.phase==='player'&&s.pendingPlayerCard?.kind==='politics'){
+ if(E.humanClass(s)==='Capitalist'&&s.phase==='player'&&s.pendingPlayerCard?.kind==='politics'){
   const p=s.pendingPlayerCard,effect=root.PlayerCards.effects[p.cardId];
   if(p.step==='second'&&supports(effect)){propose(s,p.uid,commit,refresh,{effect});return true;}
   if(p.step==='poll'){
@@ -45,19 +45,21 @@ function render(s,table,commit,refresh){
    $('tablePollDefer').onclick=()=>commit({type:'playerCardContinue',plan:{immediate:false}});$('tablePollVote').onclick=()=>commit({type:'playerCardContinue',plan:{immediate:true}});return true;
   }
  }
- if(s.phase==='election'&&['declare','influence'].includes(s.election.step)){
-  document.body.classList.add('tabletop-election');const el=s.election,p=E.currentElection(s),zone=$('tablePlayZone');zone.classList.add('table-voting-zone');let side=null,spend=0,submitted=false;
+ if(s.phase==='election'&&!s.voteReview&&['declare','influence'].includes(s.election.step)){
+  document.body.classList.add('tabletop-election');const owner=E.humanClass(s),el=s.election,p=E.currentElection(s),zone=$('tablePlayZone');zone.classList.add('table-voting-zone');let side=null,spend=0,submitted=false;
   const box=document.createElement('section');box.className='table-voting';box.id='tableVoting';zone.replaceChildren(box);
-  const fixed=p.proposer==='Capitalist'?'favor':null;
+  const fixed=p.proposer===owner?'favor':null;
   function draw(){
-   const sides=el.step==='influence'?el.sides:Object.fromEntries(E.voters(s).map(id=>[id,id==='Capitalist'?fixed||side:E.automaStance(s,p,id)])),available=s.records.personal.Capitalist.values.influence,base=el.step==='influence'?E.voteTotals(s,el.sides,el.cubes):null;
-   box.innerHTML=`${el.results?.length?resultHtml(el.results.at(-1)):''}<h3>政策${p.id} · ${p.from} → ${p.target}</h3>${root.TableInfo?.electionHtml(s)||''}<div class="table-vote-stances">${E.voters(s).map(id=>`<span data-vote-faction="${id}">${names[id]} ${sides[id]==='favor'?'賛成':sides[id]==='against'?'反対':'—'}</span>`).join('')}</div>${el.step==='declare'?`<div class="table-vote-bag" aria-label="未公開の投票袋">▧<small>${E.bagCount(s)}</small></div><div class="table-vote-choices"><button data-vote-side="favor" aria-pressed="${side==='favor'}">賛成</button><button data-vote-side="against" aria-pressed="${side==='against'}">反対</button></div><button id="tableVoteReveal" ${side||fixed?'':'disabled'}>袋から5個を公開</button>`:`${cubeRows(el.cubes,el.sides)}<p class="table-base-votes">賛成 ${base.favor} ／ 反対 ${base.against}</p>${root.TableInfo?.voteHtml(s,spend)||''}<div class="table-influence-head">${root.GameSymbols.icon('influence')} <strong>${spend} / ${available}</strong><button id="tableInfluenceClear" class="quiet">戻す</button></div><div class="table-influence-pool">${Array.from({length:available},(_,i)=>`<button type="button" data-influence-count="${i+1}" aria-label="影響力${i+1}個を使う" aria-pressed="${i<spend}">${root.GameSymbols.icon('influence')}</button>`).join('')}</div><button id="tableVoteResolve">影響力${spend}個で結果を公開</button>`}`;
+   const sides=el.step==='influence'?el.sides:Object.fromEntries(E.voters(s).map(id=>[id,id===owner?fixed||side:E.automaStance(s,p,id)])),available=s.records.personal[owner].values.influence,base=el.step==='influence'?E.voteTotals(s,el.sides,el.cubes):null;
+   box.innerHTML=`${el.results?.length?resultHtml(el.results.at(-1)):''}<h3>政策${p.id} · ${p.from} → ${p.target}</h3>${root.TableInfo?.electionHtml(s)||''}<div class="table-vote-stances">${E.voters(s).map(id=>`<span data-vote-faction="${id}">${names[id]} ${sides[id]==='favor'?'賛成':sides[id]==='against'?'反対':'—'}</span>`).join('')}</div>${el.step==='declare'?`<div class="table-vote-bag" aria-label="未公開の投票袋">▧<small>${E.bagCount(s)}</small></div><div class="table-vote-choices"><button data-vote-side="favor" aria-pressed="${(fixed||side)==='favor'}">賛成</button><button data-vote-side="against" ${fixed?'disabled':''} aria-pressed="${!fixed&&side==='against'}">反対</button></div><button id="tableVoteReveal" ${side||fixed?'':'disabled'}>袋から5個を公開</button>`:`${root.VotePresentation.floor({cubes:el.cubes,sides:el.sides})}<p class="table-base-votes">賛成 ${base.favor} ／ 反対 ${base.against}</p>${root.TableInfo?.voteHtml(s,spend)||''}<div class="table-influence-head">${root.GameSymbols.icon('influence')} <label>使用する影響力<input id="tableInfluenceAmount" type="number" min="0" max="${available}" value="${spend}"></label><strong>残り ${available-spend}</strong><button id="tableInfluenceClear" class="quiet">戻す</button></div><div class="table-influence-pool">${Array.from({length:available},(_,i)=>`<button type="button" data-influence-count="${i+1}" aria-label="影響力${i+1}個を使う" aria-pressed="${i<spend}">${root.GameSymbols.icon('influence')}</button>`).join('')}</div><button id="tableVoteResolve">影響力${spend}個で結果を公開</button>`}`;
    root.TableInfo?.bindLocal(s,box);
    for(const button of box.querySelectorAll('[data-vote-side]'))button.onclick=()=>{side=button.dataset.voteSide;draw();};
-   if($('tableVoteReveal'))$('tableVoteReveal').onclick=()=>{if(submitted)return;submitted=true;if(commit(E.soloDeclaration(s,{Capitalist:fixed||side}))===false)submitted=false;};
+   if($('tableVoteReveal'))$('tableVoteReveal').onclick=()=>{if(submitted)return;submitted=true;if(commit(E.soloDeclaration(s,{[owner]:fixed||side}))===false)submitted=false;};
    for(const button of box.querySelectorAll('[data-influence-count]'))button.onclick=()=>{const n=Number(button.dataset.influenceCount);spend=n<=spend?n-1:n;draw();};
+   if($('tableInfluenceAmount')){const input=$('tableInfluenceAmount');input.oninput=()=>{const n=Number(input.value);spend=Number.isSafeInteger(n)?Math.max(0,Math.min(s.records.personal[owner].values.influence,n)):0;box.querySelector('.table-influence-head>strong').textContent='残り '+(s.records.personal[owner].values.influence-spend);for(const b of box.querySelectorAll('[data-influence-count]'))b.setAttribute('aria-pressed',String(Number(b.dataset.influenceCount)<=spend));const preview=box.querySelector('.intel-vote-preview');if(preview)preview.outerHTML=root.TableInfo.voteHtml(s,spend);$('tableVoteResolve').textContent='影響力'+spend+'個で結果を公開';};input.onchange=()=>{input.value=String(spend);};}
+
    if($('tableInfluenceClear'))$('tableInfluenceClear').onclick=()=>{spend=0;draw();};
-   if($('tableVoteResolve'))$('tableVoteResolve').onclick=()=>{if(submitted)return;submitted=true;if(commit(E.soloResolution(s,{Capitalist:spend}))===false)submitted=false;};
+   if($('tableVoteResolve'))$('tableVoteResolve').onclick=()=>{if(submitted)return;submitted=true;if(commit(E.soloResolution(s,{[owner]:spend}))===false)submitted=false;};
   }
   draw();return true;
  }

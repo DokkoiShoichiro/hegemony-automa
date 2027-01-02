@@ -8,13 +8,7 @@ function close(){root.WorkingTable?.close();
  dialog.close();dialog.remove();opener?.focus({preventScroll:true});opener=null;
 }
 function move(node,to){if(!node)return;const marker=document.createComment('table card home');node.before(marker);lifted.push([node,marker,node.hidden]);to.append(node);}
-function free(s,commit,refresh){
- if(root.TablePlay)return root.TablePlay.free(s,commit,refresh);
- if(document.getElementById('tableCardDialog'))return;
- const actions=document.querySelector('#flow .free-actions');if(!actions)return;
- const dialog=document.createElement('dialog');dialog.id='tableCardDialog';dialog.className='table-free-dialog';dialog.setAttribute('aria-label','フリーアクション');dialog.innerHTML='<button type="button" class="table-card-close" aria-label="卓に戻る">×</button>';
- opener=document.getElementById('tableFree');document.body.append(dialog);move(actions,dialog);actions.open=true;dialog.querySelector('.table-card-close').onclick=close;dialog.addEventListener('cancel',event=>{event.preventDefault();close();});dialog.showModal();
-}
+function free(s,commit,refresh){return root.TablePlay.free(s,commit,refresh);}
 function face(card,uid){return root.ActionCardFace.face(card,uid);}
 
 function build(s,uid,commit,refresh,companyId,options={}){

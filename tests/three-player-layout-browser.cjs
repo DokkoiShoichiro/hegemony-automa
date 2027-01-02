@@ -25,7 +25,7 @@ const {chromium}=require(process.argv[2]||'playwright'),assert=require('node:ass
     await page.keyboard.press('Escape');
    }
    await page.setViewportSize({width:1280,height:900});await page.locator('#tableFree').click();
-   if(mode!=='Working'&&mode!=='ThreeCapitalist')assert(await page.locator('.working-free-body').evaluate(n=>n.clientWidth>600));
+   assert(await page.locator('[data-shared-free]').isVisible());assert.equal(await page.locator('dialog[open]').count(),0);
    await page.keyboard.press('Escape');
    for(const id of players===3?['Working','Middle','Capitalist']:['Working','Capitalist']){
     await page.locator(`[data-score-owner=${id}]`).click();assert.equal(await page.locator('#tableInfoDialog h2').innerText(),{Working:'労働者',Middle:'中産階級',Capitalist:'資本家'}[id]);assert(await page.locator(`#tableInfoDialog [data-scene-value="${id}.influence"]`).isVisible());
