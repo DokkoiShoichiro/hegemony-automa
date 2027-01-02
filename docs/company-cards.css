@@ -37,7 +37,7 @@
 .company-card-face .table-company-title strong, #soloStage .company-card-face .table-company-title strong {
   font-size:clamp(8px,7.2cqi,23px)!important; line-height:1.2; white-space:normal; overflow:hidden; text-overflow:clip; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
 }
-.company-card-panel { display:grid; grid-template-columns:62% 38%; align-items:center; padding:2cqi; background:linear-gradient(125deg,#ffffff0a,transparent); }
+.company-card-panel { display:grid; grid-template-columns:minmax(0,70fr) minmax(0,30fr); align-items:center; padding:2cqi; background:linear-gradient(125deg,#ffffff0a,transparent); }
 .company-card-face .table-workers, #soloStage .company-card-face .table-workers { display:flex; gap:1cqi!important; align-items:center; justify-content:center; padding:0!important; margin:0; }
 .company-worker-position { min-width:0; display:flex; flex-direction:column; align-items:center; gap:1cqi; }
 .company-worker-position > small { font-size:clamp(6px,4.3cqi,12px); white-space:nowrap; color:#fff0cc; line-height:1.1; }
@@ -54,20 +54,20 @@
 .company-card-face .table-worker i, #soloStage .company-card-face .table-worker i { position:absolute; right:0; bottom:-1cqi; color:#fff; font-size:5cqi; text-shadow:1px 1px #111; }
 .company-card-face .table-automated { font-size:25cqi; color:#f5e5b9; }
 .company-card-output { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3cqi; }
-.company-card-output > strong { display:flex; align-items:center; gap:2cqi; font-size:clamp(16px,19cqi,58px); line-height:1; color:#fff; }
-.company-card-output > strong .game-symbol { width:15cqi!important; height:20cqi!important; }
+.company-card-output > strong { display:flex; align-items:center; gap:2cqi; font-size:clamp(16px,16cqi,50px); line-height:1; color:#fff; }
+.company-card-output > strong .game-symbol { width:10cqi!important; height:16cqi!important; }
 .company-card-bonus { display:flex; align-items:center; justify-content:center; gap:1cqi; min-height:8cqi; font-size:clamp(7px,6.3cqi,18px); white-space:nowrap; color:#ffeed6; }
 .company-card-bonus .company-person { width:7cqi; height:10cqi; }
-.company-wage-track { display:flex; justify-content:space-evenly; gap:2cqi; align-items:center; padding:1cqi 4cqi; }
-.company-wage-track > span { position:relative; display:flex; align-items:center; justify-content:center; gap:1.5cqi; border:1px solid transparent; border-radius:2cqi; padding:2cqi 1cqi; min-width:0; flex:1; color:#fff; }
+.company-wage-track { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1cqi; align-items:stretch; padding:1cqi 2cqi; }
+.company-wage-track > span { position:relative; display:flex; align-items:center; justify-content:center; gap:.8cqi; border:1px solid transparent; border-radius:2cqi; padding:1cqi .5cqi; min-width:0; box-sizing:border-box; line-height:1; color:#fff; }
 .company-wage-track > span.current { border-color:#fff8dc; background:#0002; box-shadow:0 0 0 1px #0002; }
-.company-wage-track i { width:7cqi; height:8cqi; flex-shrink:0; display:block; border-radius:1cqi; background:#086caf; box-shadow:inset -1px -1px 1px #0005; }
+.company-wage-track i { width:6cqi; height:8cqi; flex-shrink:0; display:block; border-radius:1cqi; background:#086caf; box-shadow:inset -1px -1px 1px #0005; }
 .company-wage-track [data-company-wage=L3] i { background:#df1835; }
 .company-wage-track [data-company-wage=L2] i { background:#ffbc16; }
-.company-wage-track b { font-size:clamp(9px,8cqi,24px); font-variant-numeric:tabular-nums; }
-.company-wage-track .game-symbol { width:5cqi!important; height:8cqi!important; flex-shrink:0; }
+.company-wage-track b { font-size:clamp(8px,8cqi,24px); line-height:1; font-variant-numeric:tabular-nums; }
+.company-wage-track .game-symbol { width:4cqi!important; height:7cqi!important; flex-shrink:0; }
 .company-wage-track small { display:none; }
-.company-wage-track .company-no-wage { font-size:clamp(7px,5.2cqi,15px); color:#fff0d6; }
+.company-wage-track .company-no-wage { grid-column:1/-1; font-size:clamp(7px,5.2cqi,15px); color:#fff0d6; }
 .company-card-face .table-company-base, #soloStage .company-card-face .table-company-base { margin:0; padding:0 4cqi!important; display:flex; align-items:center; justify-content:space-between; color:#fff4dc; background:#0003; font-size:clamp(7px,5.5cqi,13px)!important; line-height:1; }
 #soloStage .table-company { background:transparent; border:0; box-shadow:none; border-radius:7px; }
 #soloStage .table-company.stopped { filter:none; }
@@ -79,7 +79,7 @@
 #soloStage .table-market .company-card-face .company-cost { font-size:clamp(10px,11cqi,30px); }
 #soloStage .table-market .company-card-face .company-initial { font-size:clamp(7px,5cqi,12px); }
 #soloStage .table-market .company-card-face .company-worker-position > small { font-size:clamp(6px,4.3cqi,12px); }
-#soloStage .table-market .company-card-face .company-card-output > strong { font-size:clamp(16px,19cqi,58px); }
+#soloStage .table-market .company-card-face .company-card-output > strong { font-size:clamp(16px,16cqi,50px); }
 #soloStage .table-market .company-card-face .company-card-bonus { font-size:clamp(7px,6.3cqi,18px); }
 #soloStage:not(.stage-targets):not([data-mode=action]) #soloTabletop { grid-template-columns:minmax(0,.44fr) minmax(0,.56fr); grid-template-areas:'score score' 'policies policies' 'public enterprises' 'middle stock' 'deals market' 'pool pool'; align-content:start; }
 #soloStage:not(.stage-targets):not([data-mode=action]) .table-public { align-self:start; padding:5px; }
@@ -187,7 +187,7 @@
 .company-worker-slot-print svg { filter:none; }
 .company-worker-slot.occupied .company-worker-slot-print { opacity:.12; }
 .company-card-face .company-worker-slot, #soloStage .company-card-face .company-worker-slot {
-  width:19cqi!important;
+  width:21cqi!important;
   height:27cqi!important;
   border:1px dashed #fff5!important;
   border-radius:3cqi;
@@ -260,3 +260,12 @@
  #soloStage:not(.stage-targets):not([data-mode=action]) .table-market>div{display:flex;overflow-x:auto;gap:8px}
  #soloStage:not(.stage-targets):not([data-mode=action]) .table-market>div>*,#soloStage:not(.stage-targets):not([data-mode=action]) #tableMiddleClass .middle-market-cards>*{width:104px;flex:0 0 104px}
 }
+
+/* Three worker requirements get a full row, including both eligible classes. */
+.company-card-face[data-worker-count="3"]{grid-template-rows:36% 11% 35% 12% 6%}
+.company-card-face[data-worker-count="3"] .company-card-panel{grid-template-columns:minmax(0,1fr);grid-template-rows:16cqi minmax(0,1fr);gap:1cqi}
+.company-card-face[data-worker-count="3"] .company-card-output{grid-column:1;grid-row:1;flex-direction:row;gap:4cqi}
+.company-card-face[data-worker-count="3"] .company-card-output>.company-card-bonus:empty{display:none}
+.company-card-face[data-worker-count="3"] .table-workers{grid-column:1;grid-row:2}
+.company-card-face[data-worker-count="3"] .company-worker-slot,#soloStage .company-card-face[data-worker-count="3"] .company-worker-slot{width:28cqi!important;height:23cqi!important}
+.company-card-face[data-worker-count="3"] .company-worker-position{flex:1}
